@@ -84,3 +84,34 @@ def test_invalid_source_rejected(tmp_path, monkeypatch):
     monkeypatch.setattr(prepare.datasets, "CIFAR10", lambda *args, **kwargs: source)
     with pytest.raises(ValueError, match="label range"):
         prepare.prepare("cifar10", tmp_path)
+
+
+@pytest.mark.parametrize("classes", [10, 100])
+def test_folds_are_complementary_and_isolated(tmp_path, monkeypatch, classes):
+    name = f"cifar{classes}"
+    monkeypatch.setattr(prepare.datasets, name.upper(), fake_cifar(classes))
+    folder = prepare.prepare(name, tmp_path)
+    (folder / "test.npz").unlink()
+    train, val = prepare.load_train_validation(folder, name)
+    expected = np.union1d(train.source_indices, val.source_indices)
+    retained = prepare.load_retained(folder, name)
+    np.testing.assert_array_equal(retained.source_indices, expected)
+    np.testing.assert_array_equal(retained.labels, expected % classes)
+    assert retained.partition == "train"
+    assert prepare.retained_identity(folder, name) == (len(expected), retained.source_hashes)
+    held, counts = [], []
+    for i in range(5):
+        fitting, validation = prepare.load_fold(folder, name, i)
+        assert not np.intersect1d(fitting.source_indices, validation.source_indices).size
+        assert np.array_equal(np.union1d(fitting.source_indices, validation.source_indices), expected)
+        assert validation.partition == f"fold{i}"
+        assert fitting.partition == "train"
+        assert np.array_equal(validation.labels, validation.source_indices % classes)
+        assert np.array_equal(validation.retained_counts, train.retained_counts)
+        held.extend(validation.source_indices)
+        counts.append(np.bincount(validation.labels))
+    np.testing.assert_array_equal(sorted(held), expected)
+    assert np.ptp(counts, axis=0).max() <= 1 and np.min(counts) >= 1
+    np.savez(folder / "folds.npz", source_indices=expected, folds=np.zeros(len(expected)))
+    with pytest.raises(ValueError, match="Saved folds"):
+        prepare.load_fold(folder, name, 0)

@@ -2,68 +2,60 @@
 
 ## Current checkpoint
 
-**Phase 2 · Evaluation · Statistical reliability under discussion**
+**Phase 8 · Validation · Discuss next**
 
-Next, discuss reliability across matched seeds and sparse validation classes, then
-success criteria and reporting before planning implementation.
+Start with a small end-to-end Kaggle check. Discuss the scope and
+success criteria before launching anything. The [managed workflow](../README.md#run-a-matched-experiment)
+has been tested locally on synthetic data with a local Git remote and
+simulated release transfers. The redesigned source must be available on
+the repository's master branch before the launcher can retrieve it.
+Real CIFAR training, CUDA execution, live GitHub publication, recovery
+across Kaggle sessions and diagnostic overhead remain to be verified.
 
-### Phase 2 decisions
+Work through one decision at a time. Check the baseline rankings at
+both training budgets before relying on screening. Keep the official
+test set reserved for frozen experiments.
 
-- For the redesigned experiments, rank classes by descending retained
-  count before the validation split. Freeze membership across all methods
-  regardless of sampling or synthesis. Break ties by ascending class index.
-- Assign the first and last floor(K/3) classes to Head and Tail respectively.
-  Medium gets the remainder. Head/Medium/Tail sizes are 3/4/3 for CIFAR-10
-  and 33/34/33 for CIFAR-100. Keep historical results under their original
-  definitions.
-- Balanced accuracy is mean per-class recall over all classes. Tail accuracy
-  is mean per-class recall over Tail classes. Use equal class weights for
-  both validation and test.
-- Collect overall accuracy, Head and Medium macro recall, macro F1,
-  Tail precision, per-class recall, confusion matrix, cross-entropy loss
-  and top-5 accuracy as secondary metrics. Only balanced accuracy and
-  Tail accuracy are primary.
-- Record training time, additional method preparation time, peak GPU
-  memory, trainable parameter count and inference time.
-- Validation support under the agreed grouping is 63 images across 33
-  Tail classes in CIFAR-100 (15 classes with one image each), and 53
-  across three in CIFAR-10 (27, 16 and 10 images).
+## Training protocol
 
-### Phase 1 decisions
+Use the [shared runner](../README.md#train-one-redesigned-cifar-fit).
+Match data, architecture, initialization, augmentation policy, optimizer,
+schedule, final checkpoint and evaluation metrics. Match optimizer updates
+even when oversampling. Report compute costs separately. Keep preparation,
+split and fold seeds fixed at 42. Start each fit from scratch and use the
+same training seed across the five fresh fold fits for each repetition.
 
-- Support CIFAR-100 and CIFAR-10 with imbalance factor 0.01
-  (smallest class divided by largest, equivalent to 100:1).
-- Construct the imbalanced training pool first with data seed 42.
-  Keep the original test set unchanged and reserved for final evaluation.
-- Use a fixed stratified 80/20 training and validation split within that
-  pool, with at least one validation image per class. Initialize a separate
-  random generator with split seed 42. All methods share the same split.
-- Use matched training seeds 0, 1 and 2. These runs vary training randomness
-  while keeping the images fixed. Additional splits are optional future work.
-- Store original images. For both datasets, apply a random 32×32 crop
-  with 4 pixels of padding and a random horizontal flip (probability 0.5)
-  each time a training image is loaded. Skip both for validation and test.
-  Convert images to tensors and apply dataset-specific normalization
-  on all splits.
+| Stage | Reference epochs | Training seeds | Data |
+| --- | ---: | --- | --- |
+| Screening | 50 | 0 | Fixed 80/20 split |
+| Verification | 50 | 0, 1, 2 | Same split, reuse matching screening run |
+| Confirmation | 200 | 0, 1, 2 | Five stratified folds, fresh fit per fold |
+| Final evaluation | 200 | 3–5 matched seeds | Full retained pool, frozen recipe, official test |
 
-- Keep raw data under data/raw/<dataset> and prepared data under
-  data/prepared/<dataset>_if0.01. Store train, validation and test NPZs,
-  metadata.json and three diagnostic PNGs outside Git.
-
-The [preparation guide](../README.md#prepare-the-redesigned-cifar-datasets)
-records the commands, exponential counts, rounding and verified loader
-interface. The legacy training CLI still expects its original file format.
-Phase 1 passed 21 focused CPU tests on artificial data, including both
-full-size split profiles, corruption and overlap rejection, and legacy
-baseline integration. Four preparation tests also passed after the figure
-adjustment. Real data and Kaggle execution remain unverified.
+In Phase 8, compare fundamental baselines at 50 and 200 epochs on the
+same validation split with matched seeds. Check rankings and gains on both
+primary metrics before relying on screening. Revisit 50 epochs if misleading.
 
 ## Research goal
 
 Develop a publishable method for imbalanced image classification. Aim to
 improve both balanced accuracy and macro Tail recall by at least **one
-percentage point** over fundamental baselines with the same candidate.
-Define the exact comparison and confirmation rules in Phase 2.
+percentage point** over fundamental baselines with the same candidate
+on CIFAR-100-LT. Use CIFAR-10-LT to assess generalization separately.
+
+Compare one candidate configuration against each baseline using paired
+differences. For the joint target, use the same matched seeds across all
+six methods within a dataset, budget and evaluation stage. Pool held-out
+fold predictions per seed first. Average each metric over seeds, then take
+the best baseline mean separately for each metric. Never combine results
+from different candidate configurations or select a winner per seed.
+
+- **Promising** means gains over some baselines or a meaningful trade-off.
+- **Competitive** means matching or exceeding the best baseline on one
+  metric while remaining close on the other. Review the trade-off directly.
+- **Target achieved** requires at least +1 percentage point on both metrics
+  above their respective best baseline means. Development results guide
+  selection. Reserve the final claim for the frozen official test comparison.
 
 Build and verify the shared experimental framework first. Start with
 fundamental baselines. Expand comparisons to more advanced methods only
@@ -75,14 +67,14 @@ Sinkhorn are optional tools.
 
 | Phase | Topic | Decisions and deliverables | Status |
 | --- | --- | --- | --- |
-| 1 | Data pipeline | Dataset preparation, imbalance, splitting and augmentation | Complete |
-| 2 | Evaluation | Metrics, statistical reliability and success criteria | In discussion |
-| 3 | Model architecture | Backbone, classifier and initialization | Pending |
-| 4 | Training pipeline | Optimizer, schedule, training budget and reproducibility | Pending |
-| 5 | Fundamental baselines | Baseline definitions and fair comparison protocols | Pending |
-| 6 | Debugging and diagnostics | Checks to detect and explain training and performance problems | Pending |
-| 7 | Experiment management | Configurations, checkpoints, logging and results | Pending |
-| 8 | Validation | End-to-end correctness and baseline reproducibility | Pending |
+| 1 | [Data pipeline](../README.md#prepare-the-redesigned-cifar-datasets) | Dataset preparation, imbalance, splitting and augmentation | Complete |
+| 2 | [Evaluation](../README.md#evaluate-the-redesigned-experiments) | Metrics, statistical reliability and success criteria | Complete |
+| 3 | [Model architecture](../README.md#initialize-the-shared-resnet-32) | ResNet-32 | Complete |
+| 4 | [Training pipeline](../README.md#train-one-redesigned-cifar-fit) | Shared runner, recovery and measurements | Complete |
+| 5 | [Fundamental baselines](../README.md#compare-the-five-fundamental-baselines) | CE, ROS, WCE, LA, BS and joint comparisons | Complete |
+| 6 | [Debugging and diagnostics](../README.md#diagnose-a-training-run) | Stability, sampling, gaps and on-demand checks | Complete |
+| 7 | Experiment management | [Matched runs and publication](../README.md#run-a-matched-experiment) | Complete |
+| 8 | Validation | End-to-end correctness and baseline reproducibility | Discuss next |
 | 9 | Research methods | Literature review, hypotheses, candidate methods and ablations | Deferred until phases 1–8 are verified |
 
 ## How to work through each phase

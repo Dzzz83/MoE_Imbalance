@@ -1,0 +1,3 @@
+dataset: cifar100
+stage: final
+methods: [ce, la, ros, wce, bs]

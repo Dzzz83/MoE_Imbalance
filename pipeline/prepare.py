@@ -10,13 +10,12 @@ from torchvision import datasets
 
 from pipeline.ablation_data import split_positions
 from pipeline.data import (
-    NORMALIZATION, TrainingData, evaluation_transform, make_dataset,
+    CLASSES, NORMALIZATION, TrainingData, evaluation_transform, make_dataset,
     retention_counts, select_long_tail, training_transform,
 )
 from pipeline.data_figures import save_figures
 from pipeline.runtime import file_sha256, write_json
 
-CLASSES = {"cifar10": 10, "cifar100": 100}
 FACTOR = 0.01
 DATA_SEED = 42
 SPLIT_SEED = 42
@@ -81,6 +80,84 @@ def _read_metadata(folder, name):
     return metadata
 
 
+def retained_identity(folder, name):
+    """Verify protocol metadata for test-only evaluation without fitting images."""
+    metadata = _read_metadata(folder, name)
+    hashes = {key: metadata["sha256"][key] for key in ("train", "validation")}
+    return metadata["sizes"]["retained"], hashes
+
+
+def fold_membership(labels, classes):
+    """Assign source-ordered retained rows, rotating extras to balance fold sizes."""
+    rng = np.random.default_rng(SPLIT_SEED)
+    folds = np.empty(len(labels), dtype=np.int64)
+    offset = 0
+    for c in range(classes):
+        rows = rng.permutation(np.flatnonzero(labels == c))
+        if len(rows) < 5:
+            raise ValueError("Five folds require five examples per class")
+        folds[rows] = (np.arange(len(rows)) + offset) % 5
+        offset += len(rows)
+    if offset != len(labels):
+        raise ValueError("Unexpected class in retained population")
+    return folds
+
+
+def _view(data, indices, metadata, partition):
+    name = metadata["dataset"]
+    transform = training_transform(name) if partition == "train" else evaluation_transform(name)
+    view = make_dataset(data, transform)
+    view.source_indices = indices
+    view.retained_counts = np.asarray(metadata["class_counts"]["retained"])
+    view.dataset_name = name
+    view.partition = partition
+    view.source_hashes = {k: metadata["sha256"][k] for k in ("train", "validation")}
+    if partition == "test":
+        view.source_hashes["test"] = metadata["sha256"]["test"]
+    return view
+
+
+def load_retained(folder, name):
+    """Reassemble both development partitions in source order for final fitting."""
+    train, validation = load_train_validation(folder, name)
+    metadata = _read_metadata(folder, name)
+    indices = np.concatenate((train.source_indices, validation.source_indices))
+    order = indices.argsort()
+    indices = indices[order]
+    labels = np.concatenate((train.labels, validation.labels))[order]
+    images = np.concatenate((train.images, validation.images))[order]
+    data = TrainingData(images, labels, np.bincount(labels), {})
+    return _view(data, indices, metadata, "train")
+
+
+def load_fold(folder, name, fold):
+    """Read one of five complementary splits without accessing the test partition."""
+    if type(fold) is not int or not 0 <= fold < 5:
+        raise ValueError("fold must be an integer from 0 to 4")
+    folder = Path(folder)
+    retained = load_retained(folder, name)
+    images, labels = retained.images, retained.labels
+    indices = retained.source_indices
+    metadata = _read_metadata(folder, name)
+    folds = fold_membership(labels, CLASSES[name])
+    path = folder / "folds.npz"
+    if path.exists():
+        with np.load(path, allow_pickle=False) as saved:
+            if not (np.array_equal(saved["source_indices"], indices)
+                    and np.array_equal(saved["folds"], folds)):
+                raise ValueError("Saved folds do not match retained data")
+    else:
+        # Allow reuse of datasets prepared before fold support.
+        with path.open("xb") as stream:
+            np.savez(stream, source_indices=indices, folds=folds)
+
+    def subset(mask, partition):
+        data = TrainingData(images[mask], labels[mask], np.bincount(labels[mask]), {})
+        return _view(data, indices[mask], metadata, partition)
+
+    return subset(folds != fold, "train"), subset(folds == fold, f"fold{fold}")
+
+
 def load_train_validation(folder, name):
     """Validate both partitions without opening the official test file."""
     folder = Path(folder)
@@ -96,14 +173,15 @@ def load_train_validation(folder, name):
     _, expected = split_positions(labels, SPLIT_SEED, num_classes=CLASSES[name])
     if not np.array_equal(indices[order[expected]], val_ids):
         raise ValueError("Validation indices do not match the split seed")
-    return (make_dataset(train, training_transform(name)),
-            make_dataset(validation, evaluation_transform(name)))
+    return (_view(train, train_ids, metadata, "train"),
+            _view(validation, val_ids, metadata, "validation"))
 
 
 def load_test(folder, name):
     folder = Path(folder)
-    data, _ = _read_split(folder, _read_metadata(folder, name), "test")
-    return make_dataset(data, evaluation_transform(name))
+    metadata = _read_metadata(folder, name)
+    data, indices = _read_split(folder, metadata, "test")
+    return _view(data, indices, metadata, "test")
 
 
 def prepare(name, root, download=False):
@@ -127,6 +205,8 @@ def prepare(name, root, download=False):
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent) as temp:
         folder = Path(temp)
+        np.savez(folder / "folds.npz", source_indices=retained,
+                 folds=fold_membership(labels[retained], CLASSES[name]))
         hashes = {}
         for split, images, targets, indices in (
             ("train", original.data, labels, retained[train]),

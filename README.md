@@ -1,23 +1,10 @@
-# Shared CIFAR-100-LT pipeline
+# Long-tailed CIFAR experiments
 
-## Project overview
+The shared framework compares training methods on CIFAR-100-LT and
+CIFAR-10-LT. Both datasets support preparation, seeded ResNet-32 training
+with four training recipes, checkpoint recovery and five baseline evaluations.
 
-Compare training methods for imbalanced image classification using the same
-**data, ResNet-32 model, and evaluation**.
-
-| Method | What it does | Status |
-|---|---|---|
-| Baseline | Ordinary cross-entropy training | Implemented |
-| Uniform fine-tuning | Continues a saved baseline classifier with equal example weights | Implemented |
-| OT reweighting | Learns how much each real example contributes | Implemented |
-| OT synthesis | Creates extra features for underrepresented classes | Implemented |
-
-CIFAR-100 preparation retains **10,847 training images** at imbalance factor
-**0.01**. Full-pool runs can use all of them. The development ablation holds
-out examples from this pool for validation. The original **10,000 test images**
-are reserved for final evaluation and never enter training.
-
-### Current work
+## Current work
 
 Start with the [project roadmap](docs/PLAN.md) and its current checkpoint.
 The [previous Stage C instructions](docs/OT_ABLATION.md#implemented-stage-c-commands-and-kaggle-delivery)
@@ -72,6 +59,432 @@ Validation and the separate `load_test` loader use deterministic normalization.
 Reserve test evaluation for a frozen recipe. These datasets are for the
 redesigned pipeline. The existing full-pool training commands below continue
 to use their original CIFAR-100 file format.
+
+### Run a matched experiment
+
+After preparation, use the [screening YAML](configs/experiments/screening.yaml)
+to run the four fits and derive LA from CE. These local commands never
+publish results. Use the Kaggle launcher below for full training.
+
+```bash
+python -m pipeline.run configs/experiments/screening.yaml --device cuda
+python -m pipeline.status screening
+python -m pipeline.run configs/experiments/verification.yaml --methods ce la --seeds 0 1 --device cuda
+python -m pipeline.status verification --summarize
+```
+
+The filename stem names the experiment. Use `--name` for a new experiment
+when changing the configuration or revision. A saved plan freezes all
+settings, including the training seeds. Filters select a subset for the
+current session. Selecting LA alone requires a completed matching CE report.
+The runner groups work by seed and fold. Repeat the command to skip verified
+completions, resume compatible local work or reconstruct missing reports.
+Keep device and workers unchanged on resume. Use `--quiet` to disable the
+live terminal line or `--verbose` for epoch output. Non-interactive logs
+normally contain one line per result. Investigate blocked or failed entries
+before continuing. A numerical failure blocks the variant for remaining
+seeds and folds. Unexpected errors stop the queue.
+
+| Example | Epochs | Seeds | Evaluation during training |
+| --- | ---: | --- | --- |
+| [Screening](configs/experiments/screening.yaml) | 50 | 0 | Validation |
+| [Verification](configs/experiments/verification.yaml) | 50 | 0, 1, 2 | Validation |
+| [Confirmation](configs/experiments/confirmation.yaml) | 200 | 0, 1, 2 | Five folds |
+| [Final](configs/experiments/final.yaml) | 200 | 0, 1, 2 by default | None |
+
+Use `cifar10` or `cifar100`. The final YAML accepts three to five distinct
+seeds. The separate `python -m pipeline.score final --device cuda` command
+requires a frozen final experiment with all checkpoints available. It
+creates `final-test` and derives LA from CE test predictions. Reserve it
+for the final comparison.
+
+[Training settings](configs/training.yaml) apply equally to every method.
+The current runner supports ResNet-32, weak augmentation, SGD and the
+agreed warmup/cosine schedule. Baselines have no tunable method options.
+A named method YAML such as [ce_reference](configs/methods/ce_reference.yaml)
+gives a separate identity to a configured algorithm. This example is a CE
+alias for checking the pipeline, not a new research method.
+
+For a short debugging run, save a file under `configs/experiments/`.
+Only custom stages allow shared overrides for batch size, learning rate,
+momentum or weight decay. Specify a fitting partition of `validation`,
+`fold0` through `fold4`, `cv` or `full`. The [custom example](configs/experiments/custom.yaml)
+uses 200 epochs on the validation split for the Phase 8 budget comparison.
+
+```yaml
+dataset: cifar10
+stage: custom
+methods: [ce, la, bs]
+epochs: 5
+partition: validation
+seeds: [0]
+overrides: {batch_size: 64, learning_rate: 0.05}
+```
+
+#### Inspect and manage results
+
+Local commands share `--output` (default `outputs/managed`). Under this root,
+`experiments/<name>/` contains the resolved plan, events, summary JSON and
+CSV tables for runs, methods and applicable paired and joint comparisons.
+Summary scores are fractions, changes are percentage points and times are
+seconds. Only common seeds enter comparisons. Incomplete results remain
+preliminary and CV requires all five folds per seed. Individual results
+remain in `runs.csv`. Status is read-only unless `--summarize` is supplied.
+
+`runs/<variant>/<id>/` contains the producing revision and environment in
+`identity.json` plus the [single-fit output layout](docs/ARCHITECTURE.md#fit-and-report-storage).
+Identical fits can be shared by several experiments. A successful managed
+fit keeps its final checkpoint and removes its recovery checkpoint after
+verification. Use the following commands with the experiment name.
+
+```bash
+python -m pipeline.cleanup screening
+python -m pipeline.cleanup screening --action prune
+python -m pipeline.cleanup screening --action delete
+```
+
+The default action lists local storage use. Pruning removes unshared
+completed or failed checkpoints, predictions and detailed files, retaining
+the summary and settings. Pruned summaries become read-only. Deletion
+removes the named local experiment and its unshared runs, including
+interruptions. Neither command removes published GitHub records or assets.
+
+#### Launch on Kaggle
+
+The redesigned files must be committed and available on the repository's
+`master` branch first. Use a GPU notebook with Internet access, compatible
+PyTorch and torchvision, and a Kaggle secret named `GITHUB_TOKEN` for the
+trusted repository. Publication needs permission to push to `results` and
+manage release assets. Load [the bootstrap script](scripts/kaggle_experiment.py)
+from a trusted checkout or paste its contents into a cell. Then call
+
+```python
+launch("OWNER/REPOSITORY", "screening")
+launch("OWNER/REPOSITORY", "verification", methods=["ce", "la"], seeds=[0, 1])
+```
+
+Each call is independent. For an unpublished smoke run use a fresh name
+and `publish=False`. Keep debug outputs separate. New published experiments
+resolve the current master commit. Subsequent sessions use the commit in
+`results:managed/experiments/<name>/plan.json`. Use a new `name=` to adopt
+new code. The launcher checks out that source in isolation, prepares or
+reuses data in `/kaggle/working/data` and runs under `/kaggle/working/managed`.
+Only an explicit `launch("OWNER/REPOSITORY", "final", score_final=True)`
+scores the frozen official test experiment.
+
+The launcher publishes each result before advancing. Compact files and
+summaries go to the results branch. Predictions and selected final
+checkpoints go to GitHub prereleases with checksums and asset IDs in
+`published.json`. Baselines, confirmation and full-pool fits retain models.
+Use `keep=["variant_name"]` when first publishing other models you need.
+Restoring development results downloads predictions, leaving optional
+checkpoints on GitHub. Local `latest.pt` files never go to GitHub.
+
+If publication fails, retain the working directory and rerun the same
+launcher. It retries transient failures three times and stops for denied
+access or a branch conflict. Avoid concurrent pushes. If local storage
+disappears, only published work can be recovered. A run that never reached
+GitHub may need to start over.
+
+### Initialize the shared ResNet-32
+
+Use the same backbone for screening, confirmation and final training.
+For each method, create a fresh CPU model with the matched training seed
+(an integer from 0 through 2³² − 1), then move it to the training device.
+
+```python
+from pipeline.model import create_experiment_model
+
+model = create_experiment_model("cifar100", seed=0).to("cpu")
+```
+
+The backbone produces 64 pooled features. A biased linear layer returns
+10 raw logits for `cifar10` or 100 for `cifar100`. Convolutions use Kaiming
+normal initialization (fan-out, ReLU). Batch normalization starts at unit
+scale and zero offset. Classifier weights have a normal distribution with
+mean 0 and standard deviation 0.01, and biases start at zero.
+
+Initialization leaves the caller's RNG stream unchanged. Seed data loading
+and augmentation separately. Historical `create_model()` callers keep
+the CIFAR-100 Kaiming classifier initialization and caller RNG behavior.
+The CIFAR-100 state dictionary keys and dimensions are unchanged.
+
+### Train one redesigned CIFAR fit
+
+Run from the repository root on Kaggle with prepared data. For example,
+screen ordinary cross-entropy on the fixed CIFAR-100 split with seed 0.
+
+```bash
+python -m pipeline.training.experiment cifar100 data/prepared/cifar100_if0.01 outputs/shared --budget short --partition validation --seed 0 --device cuda
+```
+
+Omitting `--method` selects `ce`. Specify the same method when resuming
+or scoring its final checkpoint. Use the corresponding dataset and folder
+for CIFAR-10. The default device
+is CPU. Set `--workers N` for multiprocessing (default 0). Use `--strict`
+to require deterministic PyTorch algorithms for debugging. The default
+seeds independent streams without guaranteeing identical GPU results.
+
+| Partition | Budget | Evaluation |
+| --- | --- | --- |
+| `validation` | `short` (50 epochs) or `full` (200) | Every epoch, report final predictions |
+| `fold0` through `fold4` | `full` | Fit each separately, score its held-out rows once |
+| `full` | `full` | Fit all retained images without validation |
+
+One epoch uses the number of updates needed to cover the fit partition
+in batches of 128 including the partial batch. SGD uses momentum 0.9,
+weight decay 0.0005 and no Nesterov. Linear warmup reaches 0.1 over
+5% of updates (rounded up, capped at five epochs), then cosine decay
+reaches zero on the last update. Evaluation uses batches of 256.
+
+In this example, mutable files live in
+`outputs/shared/fits/cifar100/short/ce/seed0/validation/`. The runner
+records settings and environment in `config.json`, replaces `latest.pt`
+after each completed epoch and writes `final.pt`, `history.json` and
+`costs.json` at completion. Repeat an interrupted command with `--resume`
+using the same settings, prepared inputs and environment. It restores the
+last completed epoch or finishes missing report publication. If interrupted
+before the first checkpoint, use a fresh output path. Nonfinite training
+loss stops the fit and produces `failure.json`. Existing reports are protected.
+
+Use `outputs/shared/reports` as the report root below. Only after freezing
+the recipe and completing a full-pool fit, repeat that fit's command with
+`--test` to score the official test set from its final checkpoint. This step needs
+prepared metadata and test images only.
+
+```bash
+python -m pipeline.training.experiment cifar100 data/prepared/cifar100_if0.01 outputs/shared --budget full --partition full --seed 0 --device cuda
+python -m pipeline.training.experiment cifar100 data/prepared/cifar100_if0.01 outputs/shared --budget full --partition full --seed 0 --device cuda --test
+```
+
+### Compare the five fundamental baselines
+
+Train four models per dataset, budget, partition and seed. Run this
+example in a fresh output directory. If CE already completed above, omit
+`ce` from the loop. Keep the same output root to reuse its predictions.
+
+```bash
+for method in ce ros wce bs
+do
+  python -m pipeline.training.experiment cifar100 data/prepared/cifar100_if0.01 outputs/shared \
+    --method "$method" --budget short --partition validation --seed 0 --device cuda
+done
+python -m pipeline.evaluation.adjust outputs/shared/reports \
+  --dataset cifar100 --budget short --partition validation --seed 0
+python -m pipeline.evaluation.report outputs/shared/reports outputs/baselines-01 \
+  --dataset cifar100 --budget short --split validation \
+  --candidate bs --baselines ce ros wce la --no-figures
+```
+
+The last command uses BS as the reference for differences while showing
+all five absolute scores in `methods.csv`. No research candidate is needed.
+Each method gets its own directory under the budget in `fits` and `reports`,
+except LA which has only a report.
+
+Let N denote the fit size before sampling and n_c the real count of class
+c in that fit. The retained population still determines Head, Medium and
+Tail groups. All choices below are fixed without tuning.
+
+| Method | Difference from ordinary CE |
+| --- | --- |
+| `ce` | Shuffle once without replacement, use unweighted mean cross-entropy and predict from raw logits. |
+| `ros` | Draw N times with replacement, weighting each image by 1/n_c. Apply fresh weak augmentation per draw. |
+| `wce` | Use weights 1/n_c and divide each minibatch's weighted loss sum by its target weight sum. |
+| `bs` | Add log(n_c) before training cross-entropy only. Use raw logits for accuracy and evaluation. |
+| `la` | Subtract log(n_c/N) from saved CE logits at inference with strength 1. |
+
+Training history averages minibatch losses by batch size. Validation
+loss always uses ordinary cross-entropy on unadjusted model outputs.
+Compare evaluation scores across methods since training objectives differ.
+
+For confirmation, run the adjustment on each full-budget CE fold report
+(`--partition fold0` through `fold4`) before pooling. For frozen final
+evaluation, derive LA from the explicit CE test report with
+`--partition test --budget full`. Neither adjustment needs image data.
+The command checks the CE identity, prediction checksum and fit counts
+against the held-out complement or full retained counts for test. Original
+CE files are preserved. LA's `run.json` links CE hashes and shared costs
+under `ce_source`. Only `adjustment_seconds` is charged to LA, measuring
+the logit calculation. Its history is empty. Older reports without
+`fit_counts` remain readable, but cannot supply LA. Checkpoints without
+these counts require a fresh fit for the new runner.
+
+### Evaluate the redesigned experiments
+
+Use the prepared datasets above. Install the reporting extra with
+`python -m pip install -e '.[dev,reporting]'` for PNG and PDF output.
+Phase 2 accepts a fitted PyTorch model or saved logits. Training and
+checkpoint selection are separate. The example assumes a supplied CPU
+model with one output per class, fitted on the matching training partition.
+
+```python
+from pipeline.prepare import load_train_validation
+from pipeline.evaluation.runs import save_run
+
+folder = "data/prepared/cifar100_if0.01"
+train, validation = load_train_validation(folder, "cifar100")
+save_run("outputs/runs", validation, method="ce", budget="short", seed=0,
+         model=model, device="cpu", batch_size=256)
+```
+
+Use a common budget name for matching schedules. Put the model on the
+requested device first. For an external NPZ, replace `model=model` with
+`logits=load_logits(path, validation)` using `pipeline.evaluation.runs.load_logits`.
+It checks labels and reorders rows by source index. Direct logit arrays must
+already be in dataset order. Use `failure="reason"` instead of a model or
+logits to preserve a failed run without assigning it a score.
+
+For five-fold confirmation, use `train, held = load_fold(folder, "cifar100", i)`
+from `pipeline.prepare` for i from 0 to 4. The seed-42 fold assignment
+is in `folds.npz` alongside the prepared data. Older folders require write
+access on first use. Fit the entire method afresh on each training partition,
+save scores on its held-out rows and use the same training seed across all
+five fits per repetition. Only after freezing the recipe and fitting on the
+full retained population, use `load_test(folder, "cifar100")` for final scores.
+
+Each run writes to `root/dataset/budget/method/seedN/partition`. Existing
+directories are protected. Partitions are validation, fold0 through fold4,
+and test. Keep generated files under ignored output directories.
+
+- `run.json` records identity, source checksums, retained counts and costs.
+  Costs include preparation, training, their sum, validation and inference
+  in seconds, peak allocated GPU bytes, trainable parameters, optimizer
+  updates and samples processed. Missing measurements are null. Ordinary
+  CE has zero method preparation. Training includes batch loading and
+  excludes validation and checkpoint writes. When final validation logits
+  are reused, the run attributes that prediction time to inference only.
+- `history.json` holds one-based epochs and mean training losses. The runner
+  adds cumulative updates, last learning rate, accuracy on consumed draws,
+  epoch timings and sample counts. The `sampling` arrays count draws, unique
+  original images and repeats per class in label order. Validation rows
+  include cross-entropy, overall and balanced accuracy, group recalls and
+  full validation time. No test scores enter training curves.
+- `predictions.npz` stores source_indices, labels, predictions and logits.
+  `metrics.json` includes raw confusion counts (true rows, predicted
+  columns). `per_class.csv` includes retained count, support, prediction
+  count, group, precision, recall, F1 and a never-predicted flag.
+
+Classes are sorted by decreasing retained frequency, breaking ties by
+ascending class index. Head and Tail each take floor(K/3) classes.
+Scores are fractions except mean cross-entropy in nats. Balanced accuracy
+and group recall weight classes equally. Tail precision is also a macro
+mean. A supported class with no predictions has zero precision and F1.
+Missing true classes invalidate affected macro scores and block comparisons.
+
+#### Regenerate reports without training
+
+After saving matched runs, choose a new output directory for each report.
+
+```bash
+python -m pipeline.evaluation.report outputs/runs outputs/validation-01 \
+  --dataset cifar100 --budget short --split validation \
+  --candidate trial --baselines ce ros wce la bs
+```
+
+Use `--split cv` to pool one held-out prediction per retained image per
+seed, or `--split test` for final evaluation. The command uses saved records
+only. Tables are the default. `--no-figures` remains supported. Each comparison uses its available
+matched seeds. Multi-method plots use seeds shared by all displayed methods.
+Inspect omissions in `summary.md` before interpreting gains.
+
+- `runs.csv` and `methods.csv` give absolute scores and costs. For CV,
+  costs describe individual fits. `gains.csv` shows per-seed and per-fold
+  differences, including the contribution of one-image classes at fixed
+  denominators. `contributions.csv` breaks changes down by class.
+- `paired.csv` reports candidate minus baseline in percentage points
+  (cross-entropy in nats), number of positive differences and sample SD
+  across paired seeds. Lower loss is better. Blank SD means one seed.
+  `comparisons.csv` flags improvements in both primary scores and the
+  one-point CIFAR-100 target separately for each baseline.
+- With a separate candidate and all five baselines, `joint.csv` names
+  the strongest baseline mean for each primary score, including ties.
+  It uses the same seeds across all six methods after pooling folds.
+  Means are fractions and candidate margins are percentage points.
+  Both margins must reach +1 pp on CIFAR-100. Missing matches suppress
+  the joint decision. CV requires seeds 0–2 and test requires 3–5 seeds.
+  Validation and CV results guide development. Only the frozen test
+  comparison supports a final claim. CIFAR-10 reports margins only.
+- Test intervals are percentile intervals from paired image resampling
+  within each class. The same draws apply across methods and training
+  seeds (defaults `--draws 2000 --bootstrap-seed 42`). These intervals
+  condition on the fitted models. Seed SD describes training variability.
+
+### Diagnose a training run
+
+Start with `summary.md`. Training health summarizes completed fits. The
+3×3 matrix shows true groups in rows and predicted groups in columns.
+Each true class contributes equally within its group, even in a skewed
+validation set. A correct group can include a wrong class. Prediction
+summaries average available seeds per method, so check coverage before
+comparing them. For CV, predictions are pooled per seed and training
+measurements describe individual fits.
+
+- `group_confusion.csv` gives per-seed group fractions and counts of classes
+  never predicted. Full class counts remain in each run's `metrics.json`.
+- `stability.csv` gives pre-step gradient norms (mean, peak and population
+  SD), end-of-epoch model, backbone and classifier norms, and the actual
+  relative parameter change on the first update of each epoch. Nonfinite
+  losses, gradients or parameters stop the run. Check `failure.json` for
+  the epoch and update. The previous good checkpoint is preserved.
+- `sampling_groups.csv` summarizes epoch and cumulative draws per class.
+  `history.json` retains the individual class arrays. Exposure and coverage
+  divide draws and unique images by fit class size. Repetition rate divides
+  repeat draws by all draws. ESS equals squared total draws divided by the
+  sum of squared per-image counts. Normalized ESS divides by class size.
+  No draws means zero exposure and coverage, with undefined repetition
+  and ESS excluded from group means. Cumulative counts survive resume.
+- `classifier.csv` gives final weight norms and biases by class and group.
+  `classifier.json` is also saved with the fit. LA has no additional
+  learned classifier, fit evaluation or training history.
+
+Every five epochs for short validation fits and every 20 for full
+validation fits, the runner scores the unaugmented original fitting images
+once. `stability.csv` includes fit scores and fit minus held-out gaps in
+percentage points. Folds measure gaps once at completion. Full-pool fits
+skip them. Large gaps warrant investigation, especially alongside high
+repetition. Small validation counts can also produce unstable gaps.
+
+Inline norm and sampling checks count toward training time. The additional
+evaluation is timed separately in `fit_evaluation_seconds`. No gradient
+clipping or performance-based stopping is applied. Older reports remain
+readable. Start a fresh fit for diagnostics if the checkpoint predates
+the sampling counters.
+
+Use a new report path to request plots from saved records. For example:
+
+```bash
+python -m pipeline.evaluation.report outputs/shared/reports outputs/debug-01 \
+  --dataset cifar100 --budget short --split validation \
+  --candidate bs --baselines ce ros wce la --plots gradients gaps sampling
+```
+
+Other selections include `loss`, `scores`, `classifier` and `confusion`
+(full heatmaps). Use `--figures` for all plots. New diagnostic curves
+use PNG only. Legacy plots retain PNG and PDF.
+
+To investigate feature quality separately, use a completed fixed-split
+validation fit and the matching prepared folder. This extra inference
+reads the original fit and validation images only.
+
+```bash
+python -m pipeline.evaluation.representation \
+  outputs/shared/fits/cifar100/short/ce/seed0/validation/final.pt \
+  data/prepared/cifar100_if0.01 outputs/ce-probe.json --device cuda
+```
+
+Keep the adjacent `config.json`. The probe reports feature norms, linear
+scores and cosine nearest-class-mean scores outside the official results.
+It averages normalized fit features per class and normalizes the prototypes
+before comparison. Zero or nonfinite norms stop the probe.
+
+## Historical CIFAR-100 training
+
+| Method | What it does | Status |
+|---|---|---|
+| Baseline | Ordinary cross-entropy training | Implemented |
+| Uniform fine-tuning | Continues a saved baseline classifier with equal example weights | Implemented |
+| OT reweighting | Learns how much each real example contributes | Implemented |
+| OT synthesis | Creates extra features for underrepresented classes | Implemented |
 
 ### Full-pool baseline
 
@@ -157,7 +570,7 @@ see [historical recipes](results/README.md#interpretation-and-provenance).
 
 See the [architecture map](docs/ARCHITECTURE.md) for training paths, experiment
 runners, shared code and recovery. The [research handoff](docs/HANDOFF.md)
-identifies the next experiment and its prerequisites.
+identifies the next design decision and the working state.
 
 Existing CLI commands using `configs/<name>.json` still work from the repository
 root. Use the grouped paths for new commands. The original classifier paths
@@ -169,7 +582,7 @@ for the study checks. Neither requires a dataset download.
 ## Results
 
 See the [historical results](results/README.md) and the
-[current ablation status](docs/HANDOFF.md).
+[paused OT study](docs/PLAN.md#previous-experiments).
 
 ## References
 

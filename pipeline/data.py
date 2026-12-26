@@ -10,6 +10,7 @@ from torchvision import datasets, transforms
 from torchvision.transforms.functional import to_pil_image
 
 NUM_CLASSES = 100
+CLASSES = {"cifar10": 10, "cifar100": NUM_CLASSES}
 CIFAR100_MEAN = (0.5071, 0.4867, 0.4408)
 CIFAR100_STD = (0.2675, 0.2565, 0.2761)
 

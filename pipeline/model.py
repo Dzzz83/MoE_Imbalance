@@ -1,7 +1,10 @@
 """Plain CIFAR ResNet-32, adapted from the archived model implementation."""
 
+import torch
 import torch.nn.functional as functional
 from torch import nn
+
+from pipeline.data import CLASSES
 
 
 class BasicBlock(nn.Module):
@@ -57,11 +60,14 @@ class ResNet32Backbone(nn.Module):
 
 
 class ResNet32(nn.Module):
-    def __init__(self):
+    def __init__(self, num_classes=100, *, legacy_init=True):
         super().__init__()
         self.backbone = ResNet32Backbone()
-        self.fc = nn.Linear(64, 100)
-        nn.init.kaiming_normal_(self.fc.weight)
+        self.fc = nn.Linear(64, num_classes)
+        if legacy_init:
+            nn.init.kaiming_normal_(self.fc.weight)
+        else:
+            nn.init.normal_(self.fc.weight, mean=0.0, std=0.01)
         nn.init.zeros_(self.fc.bias)
 
     def forward(self, images):
@@ -69,4 +75,18 @@ class ResNet32(nn.Module):
 
 
 def create_model() -> ResNet32:
+    """Historical CIFAR-100 factory using the caller's RNG stream."""
     return ResNet32()
+
+
+def create_experiment_model(dataset: str, seed: int) -> ResNet32:
+    """Build a matched CPU initialization without advancing training RNGs."""
+    if not isinstance(dataset, str) or dataset not in CLASSES:
+        raise ValueError(f"dataset must be one of {tuple(CLASSES)}")
+    if type(seed) is not int or not 0 <= seed < 2**32:
+        raise ValueError("seed must be an integer in [0, 2**32)")
+
+    with torch.random.fork_rng(devices=[]), torch.device("cpu"):
+        # Seed only the CPU generator so accelerator streams stay untouched.
+        torch.random.default_generator.manual_seed(seed)
+        return ResNet32(CLASSES[dataset], legacy_init=False)

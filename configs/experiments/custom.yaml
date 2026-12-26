@@ -1,0 +1,6 @@
+dataset: cifar100
+stage: custom
+methods: [ce, la, ros, wce, bs]
+epochs: 200
+seeds: [0, 1, 2]
+partition: validation

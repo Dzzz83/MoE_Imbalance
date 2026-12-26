@@ -1,0 +1,8 @@
+model: resnet32
+augmentation: weak
+optimizer: sgd
+schedule: linear_5pct_max5epochs_cosine
+batch_size: 128
+learning_rate: 0.1
+momentum: 0.9
+weight_decay: 0.0005

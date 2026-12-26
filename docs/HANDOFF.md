@@ -1,47 +1,50 @@
 # Research handoff
 
-Start at the [roadmap checkpoint](PLAN.md#current-checkpoint). Discuss and
-agree on one part at a time before planning and implementing it. Keep
-method design deferred until the shared framework is verified.
+## Resume here
 
-## Previous OT study (paused)
+**Phase 8 — Discuss validation before running any experiments.**
+Start with the scope of a small Kaggle end-to-end check. Read the
+[checkpoint](PLAN.md#current-checkpoint), [training protocol](PLAN.md#training-protocol)
+and [managed runner instructions](../README.md#run-a-matched-experiment).
+Discuss one question at a time, record agreements and write a detailed
+plan before implementing. Keep research method design for Phase 9.
 
-The [C2 results](https://github.com/Dzzz83/MoE_Imbalance/blob/bfe976ed08c30c691f45c386cfb83c6fc036a18b/reports/study_status.json)
-record 30 of 30 feature-space SMOTE fits complete. The
-[manifest](https://github.com/Dzzz83/MoE_Imbalance/blob/bfe976ed08c30c691f45c386cfb83c6fc036a18b/manifest.json)
-pins source `b7152c8`, before the refactor. Use that commit's script for
-C2 recovery. Review the paired results against the
-[decision rules](OT_ABLATION.md#measurements-and-decision-rules) before drawing
-conclusions.
+The [Kaggle launcher](../scripts/kaggle_experiment.py) fetches source
+from GitHub. The redesign must be committed and published before live
+use. No repository push, live Kaggle job or GitHub release has been made
+as part of this implementation. Use a new experiment name for updated
+code. The same name pins the initial source. Completed results publish
+incrementally. Interrupted checkpoints stay local.
 
-### Run C1 only if the study resumes
+## Current state
 
-Use the [Kaggle script](../scripts/kaggle_ablation_study.py) from `master`
-in a fresh GPU notebook. Enable Internet and the existing `GITHUB_TOKEN`
-secret. Attach CIFAR-100 training images or set `ALLOW_DOWNLOAD = True`.
-The default `STAGES = ("ot_contribution",)` runs 18 image continuations with
-trainable backbone parameters and frozen batch normalization statistics.
+On `master` at `49c4650`, the working tree contains uncommitted redesign
+work. Preserve tracked changes and untracked YAML, launcher, pipeline
+and test files. A checkout of HEAD alone lacks these changes. Check `git status --short`.
 
-Set `FOLLOWUP_PREFLIGHT_ONLY = True` to check inputs without fitting or
-publishing. Set it back to `False` for training. Both Stage C preparations
-matched the pre-refactor code on pinned inputs locally. C1 training and
-CUDA execution remain unverified.
+The [baseline workflow](../README.md#compare-the-five-fundamental-baselines)
+uses four independent fits per seed and partition. Derive LA from the
+matching CE predictions before pooling folds. The report compares one
+candidate with the strongest baseline mean per metric on common seeds. See the
+[architecture map](ARCHITECTURE.md) to distinguish this path from the
+historical CLI.
 
-The runner publishes to `ablation-ot-contribution-results`. Preserve the
-notebook workspace and resume with the source pinned in the results manifest.
-See [Stage C delivery](OT_ABLATION.md#implemented-stage-c-commands-and-kaggle-delivery)
-for recovery and the [architecture map](ARCHITECTURE.md) for code ownership.
+All 30 Phase 7 tests passed. The full CPU suite had 481 passes and one
+pre-existing failure. The paused Stage B source check rejects the Phase 3 model
+file because its digest differs from the archived version.
 
-### Interpretation and scope
+## Preserve
 
-Use the [frozen protocol and decision criteria](OT_ABLATION.md#stage-c-two-bounded-follow-up-experiments).
-Verify the audit archive checksum before reuse. Compare matched seeds 0, 1
-and 2 within each experiment. C1 and C2 share baselines but use different
-training protocols. Keep split 43's 2,131 development examples out of all
-fitting. Reserve the official test set until the recipe is frozen.
-
-Only a promising route warrants confirmation on split 44 with three fresh
-fitting-only baselines. Keep the separate controlled-bias diagnostic stopped
-at Gate 1. Discuss experimental changes before implementation. DeepSMOTE,
-parameter searches, learned full-pool OT and final evaluation remain outside
-the current scope.
+- Use CIFAR-100-LT as the primary dataset and CIFAR-10-LT for generalization.
+  The [research goal](PLAN.md#research-goal) covers the joint accuracy target
+  and the training protocol lists the stages. Smaller gains and trade-offs
+  merit review.
+- Start small by shortening training. Keep the matched data, backbone and
+  initial state consistent across methods. Match optimizer updates
+  across samplers. Keep held-out rows and official test data
+  outside fitting. The older OT study remains paused.
+- Focused CPU checks used artificial data. Real-data training,
+  GPU performance and Kaggle execution remain unverified. Full training
+  belongs on Kaggle.
+- Keep [diagnostic reports](../README.md#diagnose-a-training-run) concise.
+  Plots and the optional validation feature probe run on demand.
