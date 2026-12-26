@@ -14,6 +14,12 @@ CIFAR100_MEAN = (0.5071, 0.4867, 0.4408)
 CIFAR100_STD = (0.2675, 0.2565, 0.2761)
 
 
+NORMALIZATION = {
+    "cifar100": (CIFAR100_MEAN, CIFAR100_STD),
+    "cifar10": ((0.4914, 0.4822, 0.4465), (0.2470, 0.2435, 0.2616)),
+}
+
+
 @dataclass
 class TrainingData:
     images: np.ndarray
@@ -33,20 +39,26 @@ def _validate_preparation_settings(imbalance_factor, seed):
         raise ValueError("data seed must be an integer in [0, 2**32)")
 
 
-def select_long_tail(labels, imbalance_factor=0.01, seed=42):
+def retention_counts(num_classes, imbalance_factor):
+    exponent = np.arange(num_classes) / (num_classes - 1)
+    counts = (50_000 // num_classes) * imbalance_factor ** exponent
+    return np.maximum(counts.astype(np.int64), 1)
+
+
+def select_long_tail(labels, imbalance_factor=0.01, seed=42, *, num_classes=NUM_CLASSES):
     """Select from the original balanced training labels, in source order."""
     _validate_preparation_settings(imbalance_factor, seed)
     labels = np.asarray(labels)
+    per_class = 50_000 // num_classes
     if (
         labels.shape != (50_000,)
         or not np.issubdtype(labels.dtype, np.integer)
-        or np.any((labels < 0) | (labels >= NUM_CLASSES))
-        or not np.all(np.bincount(labels, minlength=NUM_CLASSES) == 500)
+        or np.any((labels < 0) | (labels >= num_classes))
+        or not np.all(np.bincount(labels, minlength=num_classes) == per_class)
     ):
-        raise ValueError("Expected the original 50,000 labels, 500 per class")
+        raise ValueError(f"Expected the original 50,000 labels, {per_class} per class")
 
-    counts = 500 * imbalance_factor ** (np.arange(NUM_CLASSES) / (NUM_CLASSES - 1))
-    counts = np.maximum(counts.astype(np.int64), 1)
+    counts = retention_counts(num_classes, imbalance_factor)
     generator = np.random.default_rng(seed)
     selected = [
         generator.choice(np.flatnonzero(labels == label), count, replace=False)
@@ -124,19 +136,19 @@ def prepare_data(data_root, output, imbalance_factor=0.01, seed=42, download=Fal
     return data
 
 
-def training_transform():
+def training_transform(dataset="cifar100"):
     return transforms.Compose([
         transforms.RandomCrop(32, padding=4),
         transforms.RandomHorizontalFlip(),
         transforms.ToTensor(),
-        transforms.Normalize(CIFAR100_MEAN, CIFAR100_STD),
+        transforms.Normalize(*NORMALIZATION[dataset]),
     ])
 
 
-def evaluation_transform():
+def evaluation_transform(dataset="cifar100"):
     return transforms.Compose([
         transforms.ToTensor(),
-        transforms.Normalize(CIFAR100_MEAN, CIFAR100_STD),
+        transforms.Normalize(*NORMALIZATION[dataset]),
     ])
 
 

@@ -6,7 +6,7 @@ whether you are training from images, generating features, or running a
 controlled experiment.
 
 See the [README](../README.md) for commands, the [research handoff](HANDOFF.md)
-for current work and the [study plan](PLAN.md) for the experimental protocol.
+for current work and the [OT protocol](OT_ABLATION.md) for the earlier study.
 
 ## Data and model boundaries
 

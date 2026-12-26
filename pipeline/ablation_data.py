@@ -9,14 +9,14 @@ from pipeline.data import NUM_CLASSES, TrainingData, load_training_data, save_tr
 from pipeline.runtime import atomic_write_json, file_sha256
 
 
-def split_positions(labels, seed=43):
+def split_positions(labels, seed=43, *, num_classes=NUM_CLASSES):
     labels = np.asarray(labels)
     if (
         labels.ndim != 1 or not np.issubdtype(labels.dtype, np.integer)
-        or np.any((labels < 0) | (labels >= NUM_CLASSES))
+        or np.any((labels < 0) | (labels >= num_classes))
     ):
-        raise ValueError("Split labels must be an integer vector in [0, 99]")
-    counts = np.bincount(labels, minlength=NUM_CLASSES)
+        raise ValueError(f"Split labels must be an integer vector in [0, {num_classes - 1}]")
+    counts = np.bincount(labels, minlength=num_classes)
     if (counts < 5).any():
         raise ValueError("The ablation split requires at least five retained examples per class")
     if type(seed) is not int or not 0 <= seed < 2**32:

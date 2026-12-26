@@ -17,18 +17,61 @@ CIFAR-100 preparation retains **10,847 training images** at imbalance factor
 out examples from this pool for validation. The original **10,000 test images**
 are reserved for final evaluation and never enter training.
 
-### Current experiment
+### Current work
 
-Start with the [research handoff](docs/HANDOFF.md) and
-[Stage C Kaggle instructions](docs/PLAN.md#implemented-stage-c-commands-and-kaggle-delivery).
-Feature-space SMOTE (C2) is complete. Image fine-tuning (C1) is next.
-Both use pinned baselines with a fixed development split.
+Start with the [project roadmap](docs/PLAN.md) and its current checkpoint.
+The [previous Stage C instructions](docs/OT_ABLATION.md#implemented-stage-c-commands-and-kaggle-delivery)
+remain available for reproducing the earlier OT study.
 
 Development now uses `master`. Archived branch tips are available as
 `archive/2026-12-26/<original-branch-name>` tags. For example, fetch the
 original development results with
 `git fetch origin refs/tags/archive/2026-12-26/ablation-study-results`.
 The [results guide](results/README.md) describes the historical comparisons.
+
+### Prepare the redesigned CIFAR datasets
+
+Install the project with Python 3.11+ and run from the repository root.
+
+```bash
+python -m pip install -e '.[dev]'
+python -m pipeline.prepare cifar10 --download
+python -m pipeline.prepare cifar100 --download
+```
+
+Omit `--download` to require existing torchvision data in
+`data/raw/cifar10` or `data/raw/cifar100`. Use `--root /kaggle/working/data`
+on Kaggle to change the parent of both raw and prepared directories.
+Existing prepared directories are never replaced.
+
+| Dataset | Retained | Train | Validation | Official test |
+| --- | ---: | ---: | ---: | ---: |
+| CIFAR-10 | 12,406 | 9,928 | 2,478 | 10,000 |
+| CIFAR-100 | 10,847 | 8,716 | 2,131 | 10,000 |
+
+For K classes, class c retains floor((50000/K) × 0.01^(c/(K−1))) images
+in original class order. Independent generators seeded with 42 select the
+retained images and then reserve floor(count/5) per class for validation,
+with a minimum of one. Test indices refer to the separate official test set.
+
+Each `data/prepared/<dataset>_if0.01/` contains `train.npz`, `validation.npz`
+and `test.npz` with uint8 images, int64 labels and source indices.
+`metadata.json` records the protocol, counts, fixed per-dataset RGB
+normalization and SHA-256 hashes. Inspect `retention.png`, `split.png`
+and `augmentation.png` before running experiments.
+
+```python
+from pipeline.prepare import load_train_validation
+
+train, validation = load_train_validation("data/prepared/cifar10_if0.01", "cifar10")
+```
+
+The loader verifies both partitions and applies a random 32×32 crop with
+4 pixels of padding and a 50% horizontal flip to training images on access.
+Validation and the separate `load_test` loader use deterministic normalization.
+Reserve test evaluation for a frozen recipe. These datasets are for the
+redesigned pipeline. The existing full-pool training commands below continue
+to use their original CIFAR-100 file format.
 
 ### Full-pool baseline
 
