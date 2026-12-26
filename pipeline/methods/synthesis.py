@@ -2,7 +2,7 @@
 
 This is the proposed multiclass feature-space adaptation, not the original
 binary OTOS evaluation pipeline. It does not pretrain or train model.fc.
-Run with: python -m pipeline.methods.synthesis --config configs/synthesis.json
+Run with: python -m pipeline.methods.synthesis --config configs/synthesis/synthesis.json
 """
 
 import argparse
@@ -12,6 +12,7 @@ from pathlib import Path
 
 import torch
 
+from pipeline.config_paths import config_path
 from pipeline.runtime import atomic_torch_save, atomic_write_json as write_json, file_sha256, resolve_device
 
 
@@ -408,7 +409,7 @@ def main():
     parser.add_argument("--resume", action="store_true")
     args = parser.parse_args()
     try:
-        config = json.loads(args.config.read_text(encoding="utf-8"))
+        config = json.loads(config_path(args.config).read_text(encoding="utf-8"))
         run_generation(config, args.device, args.classes, args.output_dir, args.resume)
     except (OSError, ValueError, RuntimeError, KeyError) as error:
         parser.exit(2, f"error: {error}\n")

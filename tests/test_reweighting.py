@@ -587,7 +587,7 @@ def test_score_update_refuses_unconverged_transport_before_changing_scores():
 
 
 def test_reweighting_configuration_matches_defaults_and_does_not_share_nested_settings():
-    path = Path(__file__).resolve().parents[1] / "configs" / "reweighting.json"
+    path = Path(__file__).resolve().parents[1] / "configs" / "reweighting" / "reweighting.json"
     config = json.loads(path.read_text())
     original_config = deepcopy(config)
     options = reweighting.prepare_method_options(config["method_options"])

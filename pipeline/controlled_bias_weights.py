@@ -3,21 +3,10 @@
 import torch
 import torch.nn.functional as functional
 
+from pipeline.training.weights import validate_weights
 from pipeline.methods.prototype_weights import _cluster_class, _relaxed_sinkhorn
 
 GEOMETRY_CONDITIONS = ("equal_target_ot", "reference_target_ot", "reference_cluster_ratio")
-
-
-def validate_weights(weights, labels, class_count):
-    if (weights.dtype != torch.float64 or weights.shape != labels.shape
-            or not torch.isfinite(weights).all() or (weights <= 0).any()
-            or labels.dtype != torch.int64 or (labels < 0).any() or (labels >= class_count).any()):
-        raise ValueError("Invalid diagnostic weights or labels")
-    masses = torch.zeros(class_count, dtype=torch.float64).scatter_add_(0, labels, weights)
-    if not torch.allclose(masses, torch.full_like(masses, 1 / class_count), rtol=1e-10, atol=1e-12):
-        raise ValueError("Diagnostic class masses must equal 1/K")
-    if not torch.isclose(weights.sum(), weights.new_tensor(1.), rtol=1e-10, atol=1e-12):
-        raise ValueError("Diagnostic total mass must equal one")
 
 
 def class_balanced(labels, class_count):

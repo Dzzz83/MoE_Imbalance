@@ -39,7 +39,7 @@ def test_invalid_schedule_options(options):
 
 
 def test_baseline_config_matches_defaults_and_milestones_are_not_shared():
-    config_path = Path(__file__).resolve().parents[1] / "configs" / "baseline.json"
+    config_path = Path(__file__).resolve().parents[1] / "configs" / "baseline" / "baseline.json"
     config = json.loads(config_path.read_text())
     assert config["batch_size"] == 128
     assert config["method_options"] == baseline.prepare_method_options({})

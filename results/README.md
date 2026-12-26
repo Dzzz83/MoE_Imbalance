@@ -53,8 +53,13 @@ to pool with the three-seed comparison above.
 
 Reweighting used a warm-up/multistep baseline; synthesis used the historical
 cosine baseline. Their classifier schedules also differ. These results are not
-a comparison from matched baseline checkpoints across the two methods. See
-[the integration guide](../docs/ot_methods.md#historical-recipes-and-comparisons).
+a comparison from matched baseline checkpoints across the two methods.
+
+The [cosine baseline](../configs/baseline/baseline_cosine.json) uses weight decay
+0.0005. The [multistep baseline](../configs/baseline/baseline.json) uses 0.0002 and
+five warm-up epochs. Both classifier continuations lasted 40 epochs.
+Synthesis used momentum SGD with a cosine schedule starting at 0.01.
+Reweighting used Nesterov SGD at a constant 0.00002.
 
 Metric JSON values are fractions. Synthesis CSV scores are percentages and
 differences are percentage points. Source checkpoint paths inside reports refer

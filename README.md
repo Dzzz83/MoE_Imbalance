@@ -12,11 +12,21 @@ Compare training methods for imbalanced image classification using the same
 | OT reweighting | Learns how much each real example contributes | Implemented |
 | OT synthesis | Creates extra features for underrepresented classes | Implemented |
 
-All methods use **10,847 retained training images** from CIFAR-100 at imbalance
-factor **0.01**. The original **10,000 test images** are used for evaluation.
-Repeated evaluation is allowed; test data never enters training.
+CIFAR-100 preparation retains **10,847 training images** at imbalance factor
+**0.01**. Full-pool runs can use all of them. The development ablation holds
+out examples from this pool for validation. The original **10,000 test images**
+are reserved for final evaluation and never enter training.
 
-### Quick start
+### Current experiment
+
+Start with the [research handoff](docs/HANDOFF.md) and
+[Stage C Kaggle instructions](docs/PLAN.md#implemented-stage-c-commands-and-kaggle-delivery).
+Run feature-space SMOTE (C2) first, then image fine-tuning (C1).
+Both use pinned baselines with a fixed development split.
+
+### Full-pool baseline
+
+Use the following commands for a standalone baseline. Skip them for Stage C.
 
 Use Python 3.11+ and run these commands from the repository root.
 
@@ -38,7 +48,7 @@ python -m pipeline.data --download
 
 ```bash
 python -m pipeline.train \
-  --config configs/baseline.json \
+  --config configs/baseline/baseline.json \
   --output-dir outputs/baseline_seed0 \
   --device cuda
 ```
@@ -53,12 +63,10 @@ python -m pipeline.evaluate \
 ```
 
 - **No GPU?** Replace `--device cuda` with `--device cpu`.
-- **Change training settings:** edit [configs/baseline.json](configs/baseline.json).
-- **Train OT reweighting:** use `configs/reweighting.json`; see the [method guide](docs/reweighting.md) for its resource check, defaults, and diagnostics.
-- **Compare OT with uniform fine-tuning:** after training the baseline, use `configs/uniform_finetuning.json` and `configs/ot_finetuning.json`. Both load `outputs/baseline_seed0/final.pt`; see the [matched comparison commands](docs/reweighting.md#matched-baseline-comparison).
-- **Test prototype weighting:** compare uniform, class-balanced, cluster-balanced, and Sinkhorn fine-tuning from the same baseline checkpoint. See the [prototype comparison](docs/reweighting.md#prototype-weighting-comparison).
-- **Run OT ablations:** use the fixed fitting/development split and staged commands in [docs/PLAN.md](docs/PLAN.md#running-the-study). Development images are excluded from baseline training and OT fitting.
-- **Run ablations on Kaggle:** paste `scripts/kaggle_ablation_study.py` into a notebook; see [Kaggle setup and GitHub publishing](docs/PLAN.md#kaggle-and-github-results).
+- **Change training settings:** edit [configs/baseline/baseline.json](configs/baseline/baseline.json).
+- **Train OT reweighting** with `configs/reweighting/reweighting.json`.
+- **Compare fine-tuning methods** with `configs/reweighting/uniform_finetuning.json` and
+  `configs/reweighting/ot_finetuning.json`. Both load `outputs/baseline_seed0/final.pt`.
 - **Outputs:** configuration, training history, final checkpoint, and metrics.
 - **Another training run:** choose a new output folder to avoid overwriting results.
 
@@ -88,39 +96,31 @@ requires freezing the backbone again before any further classifier training.
 Generate synthetic features, continue classifier training, and evaluate:
 
 ```bash
-python -m pipeline.methods.synthesis --config configs/synthesis_matched_seed0.json --device cuda
-python -m pipeline.train_classifier --config configs/classifier_synthesis_matched_seed0.json --device cuda
+python -m pipeline.methods.synthesis --config configs/synthesis/synthesis_matched_seed0.json --device cuda
+python -m pipeline.train_classifier --config configs/synthesis/classifier_synthesis_matched_seed0.json --device cuda
 python -m pipeline.evaluate --checkpoint outputs/classifier_synthesis_matched_seed0/final.pt --output outputs/classifier_synthesis_matched_seed0/metrics.json --device cuda
 ```
 
-Both OT paths can start from the baseline above. See the
-[integration guide](docs/ot_methods.md) for matched seeds, historical recipes,
-synthesis resume behavior, and running either or both paths on Kaggle.
+Both OT paths can start from the baseline above. For earlier experiments,
+see [historical recipes](results/README.md#interpretation-and-provenance).
 
 ## Project structure
 
-| Location | Purpose |
-|---|---|
-| `pipeline/data.py` | Data preparation and image transforms |
-| `pipeline/model.py` | ResNet-32 |
-| `pipeline/train.py` | Training entry point |
-| `pipeline/extract_features.py` | Shared frozen feature extraction and synthesis cache command |
-| `pipeline/methods/synthesis.py` | OT feature generation command |
-| `pipeline/train_classifier.py` | Classifier continuation on real, duplicated, or synthetic features |
-| `pipeline/run_comparison.py` | Synthesis controls and comparison reports |
-| `pipeline/evaluate.py` | Evaluation and metrics |
-| `pipeline/runtime.py` | Seeds, devices, and checkpoint helpers |
-| `pipeline/methods/` | Individual training algorithms |
-| `configs/` | Training settings |
-| `tests/` | Automated checks using artificial data |
-| `docs/` | Method integration guide and paper notes |
+See the [architecture map](docs/ARCHITECTURE.md) for training paths, experiment
+runners, shared code and recovery. The [research handoff](docs/HANDOFF.md)
+identifies the next experiment and its prerequisites.
 
-**For contributors:** [Adding a method](docs/method_integration.md) ·
-[Pipeline design](shared_pipeline_plan.md)
+Existing CLI commands using `configs/<name>.json` still work from the repository
+root. Use the grouped paths for new commands. The original classifier paths
+are symlinks so the classifier source hash remains valid for resume.
 
-Run the checks with `python -m pytest`. They require no dataset download.
+Run `python -m pytest` for the full suite or `python -m pytest tests/experiments`
+for the study checks. Neither requires a dataset download.
 
 ## Results
+
+See the [historical results](results/README.md) and the
+[current ablation status](docs/HANDOFF.md).
 
 ## References
 

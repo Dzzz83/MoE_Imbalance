@@ -8,8 +8,10 @@ from pathlib import Path, PurePosixPath
 import torch
 
 from pipeline.ablation_weights import baseline_scores, reassign_weights, transform_weights
-from pipeline.run_ablation import _completed_run
-from pipeline import run_weight_study as assignment
+from pipeline.experiments.common.receipts import completed_run as _completed_run
+from pipeline.experiments import assignment
+from pipeline.experiments.common.environment import environment
+from pipeline.experiments.common.identity import _tensor_hash as tensor_hash
 from pipeline.runtime import file_sha256
 
 PARENT_COMMIT = "0d4cf3e90be73513ddbe5c731698610b0285773c"
@@ -18,13 +20,16 @@ PARENT_MANIFEST_SHA256 = "f607071e8f8977be013376aa87b411680cca16fd314a26b7c854f6
 PARENT_ARCHIVE_SHA256 = "23f217c28b72e82b91428a9024ec4cc890cd510470de4fe5d59e01ed67d51194"
 ASSIGNMENT_CONFIG = assignment.resolve_config({})
 
-# Only dispatch and priority reassignment are extended in these modules. Keep the
-# actual shared continuation and scoring source identical to the parent. Hash
+# Keep the relocated continuation and scoring functions identical to the parent. Hash
 # source text rather than AST dumps, whose representation can vary by Python version.
 PARENT_FUNCTION_HASHES = {
-    "run_weight_study.py": {
+    "experiments/common/identity.py": {
         "_tensor_hash": "ec3bca9b22192de33eeee19a6a208ef5806c674707628c0001f9b8f8b96df847",
+    },
+    "experiments/common/environment.py": {
         "environment": "db89a081ea53054b64b0a6047ddff9d38ad5e46c4f4486a4eddb57055122f548",
+    },
+    "training/continuation.py": {
         "_continuation": "6dec1f2bd4d34ef9b8fa3b6ab12d300216a858a69823f7a711902ab463faf511",
     },
     "ablation_weights.py": {
@@ -38,8 +43,13 @@ PARENT_FUNCTION_HASHES = {
     },
 }
 PARENT_EXTENDED_MODULES = {
+    "run_ablation.py": "18de43aaaa3608fff000ac79275c06f21d0616dac94b9944bd980567f6c030d6",
     "run_weight_study.py": "c35cf71c5ea293ae150b069cf5c16760cac13943cd12cf039c1784cdeb1fe8ff",
     "ablation_weights.py": "576c64d4e79e57e9411107423d5abd64919a17bcb9db8df88895db3a2f770f9b",
+}
+SHARED_MODULE_HASHES = {
+    "experiments/common/receipts.py": "c9511627d0463a5e5bcaced2b384068afcdcb58bf10b1bd41fe474abf2f6caac",
+    "experiments/common/evaluation.py": "bd4818a739de41eab6da4eca31d241e48b319cbe3f46f93e8600be86dcea27c1",
 }
 RUN_FILES = {
     "config.json", "weights.pt", "weight_diagnostics.json", "starting_metrics.json",
@@ -77,6 +87,11 @@ def validate_shared_implementation(parent):
                 raise ValueError(f"Unexpected parent implementation: {name}")
         elif file_sha256(root / name) != digest:
             raise ValueError(f"Shared training implementation changed: {name}; record a reference-rerun budget")
+    # The parent bundled evaluation and receipts in run_ablation.py. Pin
+    # both extracted modules in addition to checking the historical digest.
+    for name, digest in SHARED_MODULE_HASHES.items():
+        if file_sha256(root / name) != digest:
+            raise ValueError(f"Shared training implementation changed: {name}; record a reference-rerun budget")
     for name, expected in PARENT_FUNCTION_HASHES.items():
         source = (root / name).read_text()
         lines = source.splitlines(keepends=True)
@@ -91,7 +106,7 @@ def validate_shared_implementation(parent):
 
 
 def validate_environment(parent_environment, device):
-    current = assignment.environment(torch.device(device))
+    current = environment(torch.device(device))
     # Compiler/build text can differ, but Python's minor version is part of the recipe.
     keys = parent_environment.keys() - {"python"}
     mismatches = {k: {"parent": parent_environment[k], "current": current.get(k)}
@@ -141,8 +156,8 @@ def load_parent(root, inputs):
             identity = {
                 "seed": seed, "condition": condition, "shuffle_seed": shuffle, "config": parent["config"],
                 "files": inputs["provenance"]["seed_files"][str(seed)],
-                "weights_sha256": assignment._tensor_hash(weights),
-                "margins_sha256": assignment._tensor_hash(margins),
+                "weights_sha256": tensor_hash(weights),
+                "margins_sha256": tensor_hash(margins),
                 "original_class_counts": inputs["split"]["original_class_counts"],
             }
             receipt_path = run / "complete.json"

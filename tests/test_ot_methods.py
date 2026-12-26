@@ -67,10 +67,10 @@ def test_reweighting_and_synthesis_share_baseline_and_raw_coordinates(
 def test_matched_seed_configs_share_checkpoints_and_generation_paths():
     root = Path(__file__).resolve().parents[1] / "configs"
     for seed in (0, 1, 2):
-        baseline = json.loads((root / f"baseline_matched_seed{seed}.json").read_text())
-        generation = json.loads((root / f"synthesis_matched_seed{seed}.json").read_text())
+        baseline = json.loads((root / "baseline" / f"baseline_matched_seed{seed}.json").read_text())
+        generation = json.loads((root / "synthesis" / f"synthesis_matched_seed{seed}.json").read_text())
         classifier = train_classifier.resolve_config(json.loads(
-            (root / f"classifier_synthesis_matched_seed{seed}.json").read_text()
+            (root / "synthesis" / f"classifier_synthesis_matched_seed{seed}.json").read_text()
         ))
         assert baseline["seed"] == generation["seed"] == classifier["seed"] == seed
         assert train.resolve_config(baseline)["method_options"]["scheduler"] == "multistep"

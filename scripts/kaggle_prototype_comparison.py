@@ -30,6 +30,12 @@ BASELINE_CHECKPOINTS = {}
 MODES = ("uniform", "class_balanced", "cluster_balanced", "sinkhorn", "sava")
 
 
+def recipe(group, name):
+    root = CODE_ROOT / "configs"
+    grouped = root / group / name
+    return grouped if grouped.is_file() else root / name
+
+
 def run(command, cwd=None, env=None, capture=False):
     print("+", " ".join(map(str, command)), flush=True)
     result = subprocess.run(
@@ -129,7 +135,7 @@ def train_run(name, config, auth_env, training_env):
 
 def prepare_baseline(seed, prepared, auth_env, training_env):
     baseline_checkpoint = BASELINE_CHECKPOINTS.get(seed)
-    baseline_config = json.loads((CODE_ROOT / "configs/baseline.json").read_text())
+    baseline_config = json.loads(recipe("baseline", "baseline.json").read_text())
     baseline_config.update(train_data=str(prepared), num_workers=2, seed=seed)
     if baseline_checkpoint is not None:
         # Match the complete resolved baseline recipe and pool metadata before reuse.
@@ -169,7 +175,7 @@ def run_comparison(seed, prepared, raw_root, auth_env, training_env):
     modes = ("sava",) if SAVA_ONLY else MODES
     suffix = f"_sava_seed{seed}" if SAVA_ONLY else ("" if seed == 0 else f"_seed{seed}")
     if SAVA_ONLY:
-        if not (CODE_ROOT / "configs/sava_finetuning.json").is_file():
+        if not recipe("reweighting", "sava_finetuning.json").is_file():
             raise RuntimeError("Pin SOURCE_COMMIT to a published SAVA implementation commit")
         if not (STATE_ROOT / "runs" / f"baseline_seed{seed}" / "final.pt").is_file():
             raise RuntimeError(f"SAVA requires the completed baseline for seed {seed}")
@@ -188,7 +194,7 @@ def run_comparison(seed, prepared, raw_root, auth_env, training_env):
     destination = prepare_baseline(seed, prepared, auth_env, training_env)
     runs = {"baseline": destination}
     for mode in modes:
-        config = json.loads((CODE_ROOT / "configs" / f"{mode}_finetuning.json").read_text())
+        config = json.loads(recipe("reweighting", f"{mode}_finetuning.json").read_text())
         config.update(train_data=str(prepared), num_workers=2, seed=seed)
         config["method_options"]["pretrained_checkpoint"] = str(destination / "final.pt")
         runs[mode] = train_run(f"{mode}_seed{seed}", config, auth_env, training_env)
@@ -243,7 +249,7 @@ def run_synthesis(seed, prepared, raw_root, auth_env, training_env):
             pending_cache.replace(cache)
         push_state(f"save seed {seed} training features", auth_env)
     generation_dir = STATE_ROOT / f"synthesis_seed{seed}"
-    generation = json.loads((CODE_ROOT / "configs/synthesis_final.json").read_text())
+    generation = json.loads(recipe("synthesis", "synthesis_final.json").read_text())
     generation.update(feature_cache=str(cache), output_dir=str(generation_dir), seed=seed)
     generation_config = save_stage_config(f"synthesis_seed{seed}", generation)
     # Generation resumes per class and verifies the cache, seed, and recipe.
@@ -251,7 +257,7 @@ def run_synthesis(seed, prepared, raw_root, auth_env, training_env):
          "--device", "cuda", "--resume"], cwd=CODE_ROOT, env=training_env)
     push_state(f"save seed {seed} synthetic features", auth_env)
     output_dir = STATE_ROOT / "runs" / f"synthetic_seed{seed}"
-    classifier = json.loads((CODE_ROOT / "configs/classifier_synthesis.json").read_text())
+    classifier = json.loads(recipe("synthesis", "classifier_synthesis.json").read_text())
     classifier.update(pretrained_checkpoint=str(checkpoint), feature_cache=str(cache),
                       synthetic_features=str(generation_dir / "synthetic_features.pt"),
                       output_dir=str(output_dir), seed=seed, num_workers=0,

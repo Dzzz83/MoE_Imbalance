@@ -11,25 +11,27 @@ import torch
 import torch.nn.functional as functional
 import torchvision
 
+from pipeline.config_paths import config_path
 from pipeline.ablation_inputs import ARCHIVE_SHA256, AUDIT_COMMIT, load_audit_inputs
-from pipeline.controlled_bias_head import HeadConvergenceError, fit_head
-from pipeline.feature_smote import bank_diagnostics, build_banks
-from pipeline.followup_images import prepare_images
-from pipeline.followup_reporting import evaluate_logits, readable_report, summarize
-from pipeline.followup_weights import (
+from pipeline.training.linear_head import HeadConvergenceError, fit_head
+from pipeline.experiments.followups.feature_smote import bank_diagnostics, build_banks
+from pipeline.experiments.followups.images import prepare_images
+from pipeline.experiments.followups.reporting import evaluate_logits, readable_report, summarize
+from pipeline.experiments.followups.weights import (
     FEATURE_CONDITIONS, IMAGE_CONDITIONS, build_feature_weights, build_image_weights, describe_weights,
 )
-from pipeline.image_reweighting import image_logits, train_images
+from pipeline.training.image_finetuning import image_logits, train_images
 from pipeline.model import create_model
-from pipeline.run_ablation import _completed_run, _finish_run
-from pipeline.run_weight_study import environment
+from pipeline.experiments.common.receipts import completed_run as _completed_run, finish_run as _finish_run
+from pipeline.experiments.common.environment import environment
+from pipeline.experiments.common.identity import content_identity
 from pipeline.runtime import (
-    atomic_torch_save, atomic_write_json, content_identity, file_sha256, resolve_device,
+    atomic_torch_save, atomic_write_json, file_sha256, resolve_device,
     save_checkpoint_with_metadata, seed_everything,
 )
-from pipeline.simple_control_weights import replay_geometry
+from pipeline.experiments.common.geometry import replay_geometry
 
-CONFIG_ROOT = Path(__file__).resolve().parents[1] / "configs"
+CONFIG_ROOT = Path(__file__).resolve().parents[1] / "configs/experiments"
 RUN_FILES = {"config.json", "weights.pt", "weight_diagnostics.json", "history.json", "optimization.json",
              "metrics.json", "predictions.pt", "final.pt"}
 FEATURE_RUN_FILES = RUN_FILES | {"head.pt", "cast_predictions.pt", "cast_metrics.json"}
@@ -86,11 +88,14 @@ def prepare_study(config, input_root):
 
 def _implementation():
     source = Path(__file__).parent
-    names = ("run_ot_followups.py", "followup_weights.py", "followup_reporting.py", "feature_smote.py",
-             "image_reweighting.py", "followup_images.py", "controlled_bias_head.py", "controlled_bias_weights.py",
-             "ablation_inputs.py", "ablation_weights.py", "simple_control_weights.py",
-             "ablation_data.py", "run_ablation.py", "run_weight_study.py", "runtime.py", "data.py",
-             "model.py", "evaluate.py", "methods/prototype_weights.py", "methods/baseline.py")
+    names = (
+        "run_ot_followups.py", "experiments/followups/weights.py", "experiments/followups/reporting.py",
+        "experiments/followups/feature_smote.py", "experiments/followups/images.py",
+        "training/image_finetuning.py", "training/linear_head.py", "training/weights.py",
+        "experiments/common/geometry.py", "experiments/common/receipts.py", "experiments/common/environment.py", "experiments/common/identity.py",
+        "ablation_inputs.py", "ablation_weights.py", "ablation_data.py", "runtime.py", "data.py",
+        "model.py", "evaluate.py", "methods/prototype_weights.py", "methods/baseline.py",
+    )
     return {name: file_sha256(source / name) for name in names}
 
 
@@ -161,6 +166,40 @@ def _condition_data(bundle, values, condition):
     return bank["features"], bank["labels"], bank["is_added"]
 
 
+def _fit_features(model, bundle, checkpoint, features, labels, weights, options, counts, run, device, started):
+    """Keep float64 predictions primary and audit the exported classifier separately."""
+    head, optimization, history = fit_head(features, labels, weights, 100, options)
+    optimization["elapsed_seconds"] = time.monotonic() - started
+    atomic_torch_save(head, run / "head.pt")
+    logits = functional.linear(bundle["development_features"].double(), head["weight"], head["bias"])
+    metrics, predictions = evaluate_logits(logits, bundle["development_labels"], counts)
+    with torch.no_grad():
+        model.fc.weight.copy_(head["weight"].to(model.fc.weight))
+        model.fc.bias.copy_(head["bias"].to(model.fc.bias))
+        cast_logits = model.fc(bundle["development_features"].to(device)).cpu()
+    cast_metrics, cast_predictions = evaluate_logits(cast_logits, bundle["development_labels"], counts)
+    disagreements = cast_predictions["predictions"] != predictions["predictions"]
+    cast_metrics["prediction_disagreements_with_float64"] = int(disagreements.sum())
+    atomic_write_json(run / "cast_metrics.json", cast_metrics)
+    atomic_torch_save(cast_predictions, run / "cast_predictions.pt")
+    for name, tensor in model.state_dict().items():
+        if not name.startswith("fc.") and not torch.equal(tensor.cpu(), checkpoint["model_state_dict"][name]):
+            raise RuntimeError("Frozen feature backbone changed")
+    return history, optimization, metrics, predictions
+
+
+def _fit_images(model, bundle, images, weights, seed, options, counts, run, device):
+    history, optimization = train_images(
+        model, images["fitting"], weights, seed, options, device,
+        lambda records: atomic_write_json(run / "history.json", records),
+    )
+    logits, development_labels = image_logits(model, images["development"], device, options["batch_size"])
+    if not torch.equal(development_labels, bundle["development_labels"]):
+        raise ValueError("Development image labels changed")
+    metrics, predictions = evaluate_logits(logits, development_labels, counts)
+    return history, optimization, metrics, predictions
+
+
 def fit_condition(config, inputs, values, seed, condition, root, preparation_hash, device, images=None):
     bundle, checkpoint = inputs["bundles"][seed], inputs["checkpoints"][seed]
     features, labels, origins = _condition_data(bundle, values, condition)
@@ -184,32 +223,15 @@ def fit_condition(config, inputs, values, seed, condition, root, preparation_has
     seed_everything(seed)
     model = create_model().to(device)
     model.load_state_dict(checkpoint["model_state_dict"])
+    counts = inputs["split"]["original_class_counts"]
     started = time.monotonic()
     try:
         if config["stage"] == "synthetic_reweighting":
-            head, optimization, history = fit_head(features, labels, weights, 100, config["head"])
-            optimization["elapsed_seconds"] = time.monotonic() - started
-            atomic_torch_save(head, run / "head.pt")
-            logits = functional.linear(bundle["development_features"].double(), head["weight"], head["bias"])
-            metrics, predictions = evaluate_logits(logits, bundle["development_labels"], inputs["split"]["original_class_counts"])
-            with torch.no_grad():
-                model.fc.weight.copy_(head["weight"].to(model.fc.weight))
-                model.fc.bias.copy_(head["bias"].to(model.fc.bias))
-                cast_logits = model.fc(bundle["development_features"].to(device)).cpu()
-            cast_metrics, cast_predictions = evaluate_logits(cast_logits, bundle["development_labels"], inputs["split"]["original_class_counts"])
-            cast_metrics["prediction_disagreements_with_float64"] = int((cast_predictions["predictions"] != predictions["predictions"]).sum())
-            atomic_write_json(run / "cast_metrics.json", cast_metrics)
-            atomic_torch_save(cast_predictions, run / "cast_predictions.pt")
-            for name, tensor in model.state_dict().items():
-                if not name.startswith("fc.") and not torch.equal(tensor.cpu(), checkpoint["model_state_dict"][name]):
-                    raise RuntimeError("Frozen feature backbone changed")
+            result = _fit_features(model, bundle, checkpoint, features, labels, weights,
+                                   config["head"], counts, run, device, started)
         else:
-            history, optimization = train_images(model, images["fitting"], weights, seed, config["image"], device,
-                                                  lambda h: atomic_write_json(run / "history.json", h))
-            logits, development_labels = image_logits(model, images["development"], device, config["image"]["batch_size"])
-            if not torch.equal(development_labels, bundle["development_labels"]):
-                raise ValueError("Development image labels changed")
-            metrics, predictions = evaluate_logits(logits, development_labels, inputs["split"]["original_class_counts"])
+            result = _fit_images(model, bundle, images, weights, seed, config["image"], counts, run, device)
+        history, optimization, metrics, predictions = result
         atomic_write_json(run / "history.json", history)
         atomic_write_json(run / "optimization.json", optimization)
         atomic_write_json(run / "metrics.json", metrics)
@@ -293,7 +315,7 @@ def main():
     parser.add_argument("--split-dir", type=Path)
     parser.add_argument("--preflight-only", action="store_true")
     args = parser.parse_args()
-    config = json.loads(args.config.read_text())
+    config = json.loads(config_path(args.config).read_text())
     result = run_study(config, args.inputs, args.output_dir, args.device, preflight_only=args.preflight_only,
                        retained_path=args.train_data, split_root=args.split_dir)
     if args.preflight_only:

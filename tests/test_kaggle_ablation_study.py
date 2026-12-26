@@ -2,7 +2,6 @@ import hashlib
 import io
 import json
 import os
-from pathlib import Path
 import subprocess
 
 import numpy as np
@@ -488,3 +487,21 @@ def test_initial_checkout_resolves_a_real_branch_and_keeps_source_clean(tmp_path
     assert kaggle.prepare_repositories(os.environ.copy()) == commit
     assert git("rev-parse", "HEAD", cwd=kaggle.CODE_ROOT) == commit
     assert git("status", "--porcelain", cwd=kaggle.CODE_ROOT) == ""
+
+
+@pytest.mark.parametrize("stages, branch, results, code, work", [
+    (("prepare", "pilot", "study"), "study", "ablation", "ablation", "ablation"),
+    (("strength",), "strength", "strength", "strength", "ablation"),
+    (("assignment",), "assignment", "assignment", "assignment", "weight-assignment"),
+    (("audit",), "weight-audit", "weight-audit", "ablation", "ablation"),
+    (("rebuild_audit",), "rebuilt-audit", "rebuilt-audit", "ablation", "ablation-audit-rebuild"),
+    (("synthetic_reweighting",), "synthetic-reweighting", "synthetic-reweighting",
+     "synthetic-reweighting", "synthetic-reweighting"),
+    (("ot_contribution",), "ot-contribution", "ot-contribution", "ot-contribution", "ot-contribution"),
+])
+def test_kaggle_study_locations_preserve_existing_runs(stages, branch, results, code, work):
+    destination, reports, checkout, workspace = kaggle.study_locations(stages)
+    assert destination == f"ablation-{branch}-results"
+    assert str(reports) == f"/kaggle/working/ot-{results}-results"
+    assert str(checkout) == f"/kaggle/working/ot-{code}-code"
+    assert str(workspace) == f"/kaggle/working/ot-{work}"

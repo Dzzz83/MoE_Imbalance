@@ -15,7 +15,7 @@ from pipeline.runtime import load_checkpoint, save_checkpoint
 def test_comparison_configs_share_checkpoint_classifier_and_training_settings():
     root = Path(__file__).resolve().parents[1]
     configs = [
-        train.resolve_config(json.loads((root / "configs" / f"{name}.json").read_text()))
+        train.resolve_config(json.loads((root / "configs" / "reweighting" / f"{name}.json").read_text()))
         for name in ("uniform_finetuning", "ot_finetuning")
     ]
     uniform, ot = configs

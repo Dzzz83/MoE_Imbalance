@@ -37,41 +37,33 @@ IS_AUDIT_REBUILD = STAGES == ("rebuild_audit",)
 IS_STRENGTH_STUDY = STAGES == ("strength",)
 DEVELOPMENT_RESULTS_BRANCH = "ablation-study-results"
 STRENGTH_RESULTS_BRANCH = "ablation-strength-results"
-if IS_FOLLOWUP:
-    RESULTS_BRANCH = "ablation-" + STAGES[0].replace("_", "-") + "-results"
-    RESULTS_FOLDER = "ot-" + STAGES[0].replace("_", "-") + "-results"
-elif IS_CONTROLLED_BIAS:
-    RESULTS_BRANCH, RESULTS_FOLDER = "ablation-controlled-bias-results", "ot-controlled-bias-results"
-elif IS_SIMPLE_CONTROLS:
-    RESULTS_BRANCH, RESULTS_FOLDER = "ablation-simple-controls-results", "ot-simple-controls-results"
-elif IS_ASSIGNMENT_STUDY:
-    RESULTS_BRANCH, RESULTS_FOLDER = "ablation-assignment-results", "ot-assignment-results"
-elif IS_WEIGHT_AUDIT:
-    RESULTS_BRANCH, RESULTS_FOLDER = "ablation-weight-audit-results", "ot-weight-audit-results"
-elif IS_AUDIT_REBUILD:
-    RESULTS_BRANCH, RESULTS_FOLDER = "ablation-rebuilt-audit-results", "ot-rebuilt-audit-results"
-elif IS_STRENGTH_STUDY:
-    RESULTS_BRANCH, RESULTS_FOLDER = STRENGTH_RESULTS_BRANCH, "ot-strength-results"
-else:
-    RESULTS_BRANCH, RESULTS_FOLDER = DEVELOPMENT_RESULTS_BRANCH, "ot-ablation-results"
+
+
+def study_locations(stages):
+    """Retain the original result branches and notebook paths on restart."""
+    root = Path("/kaggle/working")
+    stage = stages[0] if len(stages) == 1 else None
+    if stage in ("synthetic_reweighting", "ot_contribution", "controlled_bias", "simple_controls"):
+        name = stage.replace("_", "-")
+        return (f"ablation-{name}-results", root / f"ot-{name}-results",
+                root / f"ot-{name}-code", root / f"ot-{name}")
+
+    # Historical studies used separate names for results, checkout and workspace.
+    locations = {
+        "assignment": ("assignment", "assignment", "weight-assignment"),
+        "audit": ("weight-audit", "ablation", "ablation"),
+        "rebuild_audit": ("rebuilt-audit", "ablation", "ablation-audit-rebuild"),
+        "strength": ("strength", "strength", "ablation"),
+    }
+    results, code, work = locations.get(stage, ("ablation", "ablation", "ablation"))
+    branch = DEVELOPMENT_RESULTS_BRANCH if results == "ablation" else f"ablation-{results}-results"
+    return branch, root / f"ot-{results}-results", root / f"ot-{code}-code", root / f"ot-{work}"
+
+
+RESULTS_BRANCH, RESULTS_ROOT, CODE_ROOT, WORK_ROOT = study_locations(STAGES)
 GIT_USER_NAME = "Dzzz83"
 GIT_USER_EMAIL = "phattuan43@gmail.com"
 
-CODE_ROOT = Path("/kaggle/working") / (
-    "ot-" + STAGES[0].replace("_", "-") + "-code" if IS_FOLLOWUP else
-    "ot-controlled-bias-code" if IS_CONTROLLED_BIAS else
-    "ot-simple-controls-code" if IS_SIMPLE_CONTROLS else
-    "ot-assignment-code" if IS_ASSIGNMENT_STUDY else
-    "ot-strength-code" if IS_STRENGTH_STUDY else "ot-ablation-code"
-)
-RESULTS_ROOT = Path("/kaggle/working") / RESULTS_FOLDER
-WORK_ROOT = Path("/kaggle/working") / (
-    "ot-" + STAGES[0].replace("_", "-") if IS_FOLLOWUP else
-    "ot-controlled-bias" if IS_CONTROLLED_BIAS else
-    "ot-simple-controls" if IS_SIMPLE_CONTROLS else
-    "ot-weight-assignment" if IS_ASSIGNMENT_STUDY else
-    "ot-ablation-audit-rebuild" if IS_AUDIT_REBUILD else "ot-ablation"
-)
 INPUT_ROOT = Path("/kaggle/input")
 RAW_CIFAR_ROOT = INPUT_ROOT / "datasets/dzzz833/cifar100"
 # Stronger OT finds a single complete study among the attached Kaggle inputs.
@@ -82,7 +74,7 @@ RESTORE_ROOT = None
 REBUILD_MISSING_STUDY = True
 ALLOW_DOWNLOAD = False
 RESTART_INTERRUPTED_RUNS = True
-# Optional overrides to configs/ablation_study.json, e.g. {"num_workers": 2}.
+# Optional overrides to configs/experiments/ablation_study.json, e.g. {"num_workers": 2}.
 # Keep these fixed across sessions for the same study.
 CONFIG_OVERRIDES = {"num_workers": 2}
 # Assignment settings use their own config; keep research settings fixed.
@@ -351,9 +343,9 @@ def publish_reports(study_root, source_commit, message, auth_env):
     })
     is_strength_study = "strength_config.json" in files
     title = "Stronger OT ablation results" if is_strength_study else "OT reweighting ablation results"
-    is_assignment = (study_root / "study_assets.json").is_file()
+    has_study_assets = (study_root / "study_assets.json").is_file()
     report_locations = ""
-    if is_assignment:
+    if has_study_assets:
         title = "OT assignment ablation results"
         config = json.loads((study_root / "study_config.json").read_text())
         if config.get("config", {}).get("stage") == "simple_controls":
@@ -368,7 +360,7 @@ def publish_reports(study_root, source_commit, message, auth_env):
             report_locations += "Readable paired contrasts: `reports/readable_report.json`.\n"
     if "study_summary.json" in files or is_strength_study:
         report_locations += "Development reports: `reports/study_results.json` and `reports/study_summary.json`.\n"
-    if not is_assignment and not is_strength_study and "weight_audit.json" not in files:
+    if not has_study_assets and not is_strength_study and "weight_audit.json" not in files:
         report_locations += "Final test reports, when explicitly run: `reports/final/`.\n"
     if "weight_audit.json" in files:
         if not is_strength_study:
@@ -377,7 +369,7 @@ def publish_reports(study_root, source_commit, message, auth_env):
     if "weight_artifacts.json" in files:
         artifacts = json.loads((study_root / "weight_artifacts.json").read_text())
         report_locations += f"Saved baselines and feature caches: [download ZIP]({artifacts['download_url']}).\n"
-    if is_assignment:
+    if has_study_assets:
         report_locations += "Run status: `reports/study_status.json`. Reusable continuation assets: `reports/study_assets.json`.\n"
     (RESULTS_ROOT / "README.md").write_text(
         f"# {title}\n\n"
@@ -787,110 +779,23 @@ def execute_rebuilt_weight_audit(source_commit, auth_env):
     publish_reports(output, source_commit, "complete rebuilt OT weight audit", auth_env)
 
 
-ASSIGNMENT_RUN_FILES = {
-    "config.json", "weights.pt", "weight_diagnostics.json", "starting_metrics.json",
-    "history.json", "metrics.json", "final.pt", "complete.json",
-    "prototype_weight_diagnostics.json", "assignment_finetuning_diagnostics.json",
-}
-
-
-def is_assignment_asset_path(relative):
-    parts = PurePosixPath(relative).parts
-    if len(parts) == 3 and parts[0] == "diagnostics" and parts[1] in {"seed0", "seed1", "seed2"}:
-        return parts[2] in {"scores.pt", "assignment_audit.json"}
-    conditions = {"class_balanced", "ot", "strong_ot", "easy_strong", "boundary_strong", "hard_strong"}
-    conditions.update(f"shuffled_strong_ot_shuffle{s}" for s in (0, 1, 2))
-    return (len(parts) == 4 and parts[0] == "runs" and parts[1] in {"seed0", "seed1", "seed2"}
-            and parts[2] in conditions and parts[3] in ASSIGNMENT_RUN_FILES)
-
-
-def assignment_asset_paths(root, seed=None):
-    return cached_asset_paths(root, seed, is_assignment_asset_path)
-
-
-def is_simple_controls_asset_path(relative):
-    parts = PurePosixPath(relative).parts
-    if len(parts) == 3 and parts[0] == "diagnostics" and parts[1] in {"seed0", "seed1", "seed2"}:
-        return parts[2] in {"geometry.pt", "controls.json"}
-    conditions = {"cluster_balanced", "prototype_distance", "easy_rank",
-                  "cluster_rank_strong", "distance_rank_strong"}
-    return (len(parts) == 4 and parts[0] == "runs" and parts[1] in {"seed0", "seed1", "seed2"}
-            and parts[2] in conditions and parts[3] in ASSIGNMENT_RUN_FILES)
-
-
-def cached_asset_paths(root, seed, accept_path):
-    paths = []
-    for current in ([seed] if seed is not None else (0, 1, 2)):
-        folders = [root / f"diagnostics/seed{current}"]
-        folders.extend(p for p in sorted((root / f"runs/seed{current}").glob("*"))
-                       if (p / "complete.json").is_file())
-        for folder in folders:
-            for path in sorted(folder.glob("*")):
-                relative = path.relative_to(root).as_posix()
-                if path.is_file() and accept_path(relative):
-                    paths.append(relative)
-    return paths
-
-
 def restore_assignment_study(auth_env):
     """Restore published JSON and its checksum-linked completed continuation files."""
+    from pipeline.publishing.artifacts import is_assignment_asset_path
+
     local = WORK_ROOT / "study"
     return restore_cached_study(RESULTS_ROOT, local, auth_env, is_assignment_asset_path)
 
 
 def restore_cached_study(published_root, local, auth_env, accept_path, run_files=None):
-    """Restore a report tree and only its allowlisted, receipted binary artifacts."""
-    if run_files is None:
-        run_files = ASSIGNMENT_RUN_FILES
-    if local.exists():
-        return local
-    published = published_root / "reports/study_config.json"
-    if not published.is_file():
-        return local
-    manifest = json.loads((published_root / "manifest.json").read_text())
-    for relative, digest in manifest["report_hashes"].items():
-        parts = PurePosixPath(relative).parts
-        if (not parts or ".." in parts or PurePosixPath(relative).is_absolute()
-                or sha256(published_root / "reports" / relative) != digest):
-            raise ValueError(f"Published cached-study report changed: {relative}")
-    asset_report = published_root / "reports/study_assets.json"
-    if not asset_report.is_file():
-        raise ValueError("Published assignment study has no reusable continuation assets")
-    assets = json.loads(asset_report.read_text())
-    selected = [assets["complete"]] if "complete" in assets else list(assets["seeds"].values())
-    local.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="cached-study-restore-", dir=local.parent) as temporary:
-        staged = Path(temporary) / "study"
-        shutil.copytree(published_root / "reports", staged)
-        for index, asset in enumerate(selected):
-            archive_path = Path(temporary) / f"asset{index}.zip"
-            url = f"{RELEASES_API}/assets/{int(asset['asset_id'])}"
-            with github_release_request(url, auth_env, binary=True) as response, archive_path.open("wb") as target:
-                shutil.copyfileobj(response, target)
-            if sha256(archive_path) != asset["sha256"]:
-                raise ValueError("Assignment continuation archive checksum mismatch")
-            with ZipFile(archive_path) as archive:
-                names = archive.namelist()
-                if (len(names) != len(set(names)) or sorted(names) != sorted(asset["paths"])
-                        or any(not accept_path(name) for name in names)):
-                    raise ValueError("Unexpected assignment continuation archive entries")
-                for name in names:
-                    contents = archive.read(name)
-                    target = staged / name
-                    if target.suffix == ".json" and (not target.is_file() or target.read_bytes() != contents):
-                        raise ValueError(f"Continuation archive disagrees with published JSON: {name}")
-                    target.parent.mkdir(parents=True, exist_ok=True)
-                    target.write_bytes(contents)
-        # Each completed published run must actually have its binary artifacts.
-        for receipt in staged.glob("runs/*/*/complete.json"):
-            saved = json.loads(receipt.read_text())
-            for name, digest in saved["files"].items():
-                if name not in run_files or not (receipt.parent / name).is_file():
-                    raise ValueError("Incomplete published continuation archive")
-                if sha256(receipt.parent / name) != digest:
-                    raise ValueError("Changed published continuation artifact")
-        staged.rename(local)
-    return local
+    from pipeline.publishing.artifacts import restore_cached_study as restore
+
+    def download(asset_id, destination):
+        url = f"{RELEASES_API}/assets/{int(asset_id)}"
+        with github_release_request(url, auth_env, binary=True) as response, destination.open("wb") as target:
+            shutil.copyfileobj(response, target)
+
+    return restore(published_root, local, download, accept_path, run_files)
 
 
 def prepare_assignment_inputs(config, auth_env):
@@ -931,10 +836,12 @@ def prepare_assignment_inputs(config, auth_env):
 
 
 def execute_assignment(source_commit, auth_env):
+    from pipeline.publishing.artifacts import is_assignment_asset_path
+
     from pipeline.run_weight_study import resolve_config, run_study
     from pipeline.runtime import resolve_device
 
-    config = resolve_config(json.loads((CODE_ROOT / "configs/weight_assignment.json").read_text())
+    config = resolve_config(json.loads((CODE_ROOT / "configs/experiments/weight_assignment.json").read_text())
                             | ASSIGNMENT_CONFIG_OVERRIDES)
     inputs = prepare_assignment_inputs(config, auth_env)
     if ASSIGNMENT_PREFLIGHT_ONLY:
@@ -952,6 +859,8 @@ def execute_assignment(source_commit, auth_env):
 
 def publish_cached_study(study, seed, message, source_commit, auth_env, asset_prefix, accept_path):
     """Publish one completed-run snapshot; retrying reuses its content-addressed asset."""
+    from pipeline.publishing.artifacts import cached_asset_paths, controlled_bias_asset_paths, followup_asset_paths
+
     path = study / "study_assets.json"
     assets = json.loads(path.read_text()) if path.exists() else {"seeds": {}}
     if asset_prefix == "ot-controlled-bias":
@@ -975,6 +884,8 @@ def publish_cached_study(study, seed, message, source_commit, auth_env, asset_pr
 
 def prepare_simple_controls_parent(auth_env):
     """Fetch exactly the pinned parent reports and their complete release archive."""
+    from pipeline.publishing.artifacts import is_assignment_asset_path
+
     from pipeline.ablation_references import PARENT_COMMIT, validate_parent_manifest
 
     destination = WORK_ROOT / "parent"
@@ -1012,12 +923,14 @@ def prepare_simple_controls_parent(auth_env):
 
 
 def execute_simple_controls(source_commit, auth_env):
+    from pipeline.publishing.artifacts import is_simple_controls_asset_path
+
     import torch
     from pipeline.run_simple_controls import prepare_study, resolve_config
     from pipeline.run_weight_study import run_study
     from pipeline.runtime import resolve_device
 
-    config = resolve_config(json.loads((CODE_ROOT / "configs/weight_simple_controls.json").read_text()))
+    config = resolve_config(json.loads((CODE_ROOT / "configs/experiments/weight_simple_controls.json").read_text()))
     # Match the recorded parent backend settings before checking compatibility.
     torch.set_num_threads(2)
     torch.use_deterministic_algorithms(False)
@@ -1044,6 +957,8 @@ def execute_simple_controls(source_commit, auth_env):
 
 def prepare_controlled_bias_controller(auth_env):
     """Validate the complete pinned Stage B archive and extract only seed-0 geometry."""
+    from pipeline.publishing.artifacts import is_simple_controls_asset_path
+
     from pipeline.controlled_bias_data import (
         CONTROLLER_ARCHIVE_SHA256, CONTROLLER_ASSET_ID, CONTROLLER_COMMIT, load_controller,
     )
@@ -1076,39 +991,12 @@ def prepare_controlled_bias_controller(auth_env):
     return destination
 
 
-def is_controlled_bias_asset_path(relative):
-    from pipeline.controlled_bias_reporting import GATE_ONE, GATE_TWO
-    from pipeline.run_controlled_bias import RUN_FILES
-
-    parts = PurePosixPath(relative).parts
-    if parts in (("preparation", "sampling.pt"), ("preparation", "sampling.json"), ("preparation", "complete.json")):
-        return True
-    if len(parts) == 3 and parts[0] == "diagnostics" and parts[1] in {"seed0", "seed1", "seed2"}:
-        return parts[2] in {"geometry.pt", "weights.pt", "diagnostics.json"}
-    return (len(parts) == 4 and parts[0] == "runs" and parts[1] in {"seed0", "seed1", "seed2"}
-            and parts[2] in GATE_ONE + GATE_TWO and parts[3] in RUN_FILES | {"complete.json"})
-
-
-def controlled_bias_asset_paths(study, seed=None):
-    # Every incremental archive includes all frozen preparation. A receipt for
-    # seed 0 must not refer to missing seed-1/2 weight or geometry files on restore.
-    paths = [p.relative_to(study).as_posix() for p in sorted((study / "preparation").glob("*"))
-             if p.is_file() and is_controlled_bias_asset_path(p.relative_to(study).as_posix())]
-    for current in (0, 1, 2):
-        paths += [p.relative_to(study).as_posix() for p in sorted((study / f"diagnostics/seed{current}").glob("*"))
-                  if p.is_file() and is_controlled_bias_asset_path(p.relative_to(study).as_posix())]
-    for current in ([seed] if seed is not None else (0, 1, 2)):
-        for folder in sorted((study / f"runs/seed{current}").glob("*")):
-            if (folder / "complete.json").is_file():
-                paths += [p.relative_to(study).as_posix() for p in sorted(folder.glob("*"))
-                          if p.is_file() and is_controlled_bias_asset_path(p.relative_to(study).as_posix())]
-    return sorted(paths)
-
-
 def execute_controlled_bias(source_commit, auth_env):
+    from pipeline.publishing.artifacts import is_controlled_bias_asset_path
+
     from pipeline.run_controlled_bias import RUN_FILES, resolve_config, run_study
 
-    config = resolve_config(json.loads((CODE_ROOT / "configs/controlled_bias.json").read_text()))
+    config = resolve_config(json.loads((CODE_ROOT / "configs/experiments/controlled_bias.json").read_text()))
     inputs = prepare_assignment_inputs(config, auth_env)
     controller = prepare_controlled_bias_controller(auth_env)
     root = restore_cached_study(RESULTS_ROOT, WORK_ROOT / "study", auth_env,
@@ -1124,41 +1012,13 @@ def execute_controlled_bias(source_commit, auth_env):
     print(json.dumps({k: summary[k] for k in ("status", "sampling_counts") if k in summary}, indent=2), flush=True)
 
 
-def is_followup_asset_path(relative):
-    from pipeline.followup_weights import FEATURE_CONDITIONS, IMAGE_CONDITIONS
-    from pipeline.run_ot_followups import FEATURE_RUN_FILES
-
-    parts = PurePosixPath(relative).parts
-    if PurePosixPath(relative).is_absolute() or ".." in parts:
-        return False
-    if len(parts) == 3 and parts[0] == "diagnostics" and parts[1] in {"seed0", "seed1", "seed2"}:
-        return parts[2] in {"preparation.pt", "preparation_report.json"}
-    if len(parts) == 6 and parts[:2] == ("attempts", "runs") and re.fullmatch(r"attempt[1-9][0-9]*", parts[4]):
-        parts = ("runs", parts[2], parts[3], parts[5])
-    return (len(parts) == 4 and parts[0] == "runs" and parts[1] in {"seed0", "seed1", "seed2"}
-            and parts[2] in FEATURE_CONDITIONS + IMAGE_CONDITIONS
-            and parts[3] in FEATURE_RUN_FILES | {"complete.json", "failure.json"})
-
-
-def followup_asset_paths(study, seed=None):
-    # All three preparations are needed even when only one seed has finished.
-    # Include failed attempts so recovery survives the end of a Kaggle session.
-    paths = []
-    for path in sorted(study.rglob("*")):
-        relative = path.relative_to(study).as_posix()
-        if path.is_file() and is_followup_asset_path(relative):
-            parts = PurePosixPath(relative).parts
-            run_seed = parts[2] if parts[0] == "attempts" else parts[1]
-            if parts[0] == "diagnostics" or seed is None or run_seed == f"seed{seed}":
-                paths.append(relative)
-    return paths
-
-
 def execute_followup(source_commit, auth_env):
+    from pipeline.publishing.artifacts import is_followup_asset_path
+
     from pipeline.run_ot_followups import FEATURE_RUN_FILES, resolve_config, run_study
 
     stage = STAGES[0]
-    config = resolve_config(json.loads((CODE_ROOT / f"configs/{stage}.json").read_text()))
+    config = resolve_config(json.loads((CODE_ROOT / f"configs/experiments/{stage}.json").read_text()))
     inputs = prepare_assignment_inputs(config, auth_env)
     root = restore_cached_study(RESULTS_ROOT, WORK_ROOT / "study", auth_env,
                                 is_followup_asset_path, run_files=FEATURE_RUN_FILES)
@@ -1181,10 +1041,8 @@ def execute_followup(source_commit, auth_env):
 
 def main():
     allowed = ("prepare", "pilot", "study", "freeze", "final")
-    is_assignment = STAGES == ("assignment",)
-    is_simple_controls = STAGES == ("simple_controls",)
-    is_controlled_bias = STAGES == ("controlled_bias",)
-    if not (IS_FOLLOWUP or is_controlled_bias or is_simple_controls or is_assignment or IS_WEIGHT_AUDIT or IS_AUDIT_REBUILD or IS_STRENGTH_STUDY):
+    if not (IS_FOLLOWUP or IS_CONTROLLED_BIAS or IS_SIMPLE_CONTROLS or IS_ASSIGNMENT_STUDY
+            or IS_WEIGHT_AUDIT or IS_AUDIT_REBUILD or IS_STRENGTH_STUDY):
         if not STAGES or len(set(STAGES)) != len(STAGES) or any(stage not in allowed for stage in STAGES):
             raise ValueError('Use ("synthetic_reweighting",), ("ot_contribution",), a historical study mode, or original stages')
         if list(STAGES) != sorted(STAGES, key=allowed.index):
@@ -1225,20 +1083,20 @@ def main():
         import torchvision
 
         print(f"torch={torch.__version__}, torchvision={torchvision.__version__}", flush=True)
-        preflight_only = ((is_assignment and ASSIGNMENT_PREFLIGHT_ONLY)
-                          or (is_simple_controls and SIMPLE_CONTROLS_PREFLIGHT_ONLY)
-                          or (is_controlled_bias and CONTROLLED_BIAS_PREFLIGHT_ONLY)
+        preflight_only = ((IS_ASSIGNMENT_STUDY and ASSIGNMENT_PREFLIGHT_ONLY)
+                          or (IS_SIMPLE_CONTROLS and SIMPLE_CONTROLS_PREFLIGHT_ONLY)
+                          or (IS_CONTROLLED_BIAS and CONTROLLED_BIAS_PREFLIGHT_ONLY)
                           or (IS_FOLLOWUP and FOLLOWUP_PREFLIGHT_ONLY))
-        needs_gpu = not is_controlled_bias and STAGES != ("synthetic_reweighting",)
+        needs_gpu = not IS_CONTROLLED_BIAS and STAGES != ("synthetic_reweighting",)
         if not torch.cuda.is_available() and not preflight_only and needs_gpu:
             raise RuntimeError("Enable a GPU accelerator in Kaggle")
         if IS_FOLLOWUP:
             execute_followup(source_commit, auth_env)
-        elif is_controlled_bias:
+        elif IS_CONTROLLED_BIAS:
             execute_controlled_bias(source_commit, auth_env)
-        elif is_simple_controls:
+        elif IS_SIMPLE_CONTROLS:
             execute_simple_controls(source_commit, auth_env)
-        elif is_assignment:
+        elif IS_ASSIGNMENT_STUDY:
             execute_assignment(source_commit, auth_env)
         elif IS_AUDIT_REBUILD:
             execute_rebuilt_weight_audit(source_commit, auth_env)
@@ -1247,7 +1105,7 @@ def main():
         else:
             restore_workspace()
             prepared, raw_root = prepare_data()
-            config = json.loads((CODE_ROOT / "configs/ablation_study.json").read_text()) | CONFIG_OVERRIDES
+            config = json.loads((CODE_ROOT / "configs/experiments/ablation_study.json").read_text()) | CONFIG_OVERRIDES
             config["train_data"] = str(prepared)
             execute_stages(config, source_commit, raw_root, auth_env)
         if preflight_only:

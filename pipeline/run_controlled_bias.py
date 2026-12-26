@@ -7,18 +7,20 @@ import shutil
 
 import torch
 
+from pipeline.config_paths import config_path
 from pipeline.ablation_inputs import ARCHIVE_SHA256, AUDIT_COMMIT, load_audit_inputs
 from pipeline import controlled_bias_data as data
-from pipeline.controlled_bias_head import HeadConvergenceError, evaluate_head, fit_head
+from pipeline.training.linear_head import HeadConvergenceError, evaluate_head, fit_head
 from pipeline.controlled_bias_reporting import GATE_ONE, GATE_TWO, gate_one, readable_report, summarize
 from pipeline.controlled_bias_weights import (
     build_geometry_weights, class_balanced, geometry_diagnostics, known_correction, weight_diagnostics,
 )
-from pipeline.run_ablation import _completed_run, _finish_run
-from pipeline.run_weight_study import environment
-from pipeline.runtime import atomic_torch_save, atomic_write_json, content_identity, file_sha256
+from pipeline.experiments.common.receipts import completed_run as _completed_run, finish_run as _finish_run
+from pipeline.experiments.common.environment import environment
+from pipeline.experiments.common.identity import content_identity
+from pipeline.runtime import atomic_torch_save, atomic_write_json, file_sha256
 
-CONFIG_PATH = Path(__file__).resolve().parents[1] / "configs/controlled_bias.json"
+CONFIG_PATH = Path(__file__).resolve().parents[1] / "configs/experiments/controlled_bias.json"
 RUN_FILES = {"config.json", "head.pt", "history.json", "optimization.json", "metrics.json", "predictions.pt"}
 
 
@@ -104,10 +106,11 @@ def initialize_study(config, prepared, output_root):
     root = Path(output_root)
     source = Path(__file__).parent
     names = ("run_controlled_bias.py", "controlled_bias_data.py", "controlled_bias_weights.py",
-             "controlled_bias_head.py", "controlled_bias_reporting.py", "ablation_inputs.py",
-             "methods/prototype_weights.py", "runtime.py", "run_ablation.py", "run_weight_study.py")
+             "training/linear_head.py", "training/weights.py", "publishing/artifacts.py", "controlled_bias_reporting.py", "ablation_inputs.py",
+             "methods/prototype_weights.py", "runtime.py", "experiments/common/receipts.py", "experiments/common/environment.py",
+             "experiments/common/identity.py")
     implementation = {name: file_sha256(source / name) for name in names}
-    implementation["../configs/controlled_bias.json"] = file_sha256(CONFIG_PATH)
+    implementation["../configs/experiments/controlled_bias.json"] = file_sha256(CONFIG_PATH)
     implementation["../scripts/kaggle_ablation_study.py"] = file_sha256(source.parent / "scripts/kaggle_ablation_study.py")
     artifacts = {"preparation/sampling.pt": prepared["sampling"],
                  "preparation/sampling.json": prepared["sampling_report"]}
@@ -278,7 +281,7 @@ def main():
     parser.add_argument("--controller", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    result = run_study(json.loads(args.config.read_text()), args.inputs, args.controller, args.output,
+    result = run_study(json.loads(config_path(args.config).read_text()), args.inputs, args.controller, args.output,
                        preflight_only=args.command == "preflight")
     print(json.dumps(result if args.command == "preflight" else {k: result[k] for k in ("status", "completed_runs", "gate_one", "decision")}, indent=2))
 

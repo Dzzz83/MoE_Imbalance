@@ -9,6 +9,7 @@ from pathlib import Path
 
 import torch
 
+from pipeline.config_paths import config_path
 from pipeline.evaluate import evaluate_checkpoint
 from pipeline.methods import synthesis
 from pipeline.train_classifier import (
@@ -123,10 +124,10 @@ def run_comparison(config, device="cpu", resume=False):
     allowed = {"classifier_config", "generation_config", "output_dir", "evaluation"}
     if not isinstance(config, dict) or config.keys() - allowed:
         raise ValueError("Invalid comparison configuration keys")
-    classifier = resolve_config(json.loads(Path(config["classifier_config"]).read_text(encoding="utf-8")))
+    classifier = resolve_config(json.loads(config_path(config["classifier_config"]).read_text(encoding="utf-8")))
     if classifier["mode"] != "synthetic":
         raise ValueError("classifier_config must describe the full synthetic method")
-    generation = json.loads(Path(config["generation_config"]).read_text(encoding="utf-8"))
+    generation = json.loads(config_path(config["generation_config"]).read_text(encoding="utf-8"))
     options = synthesis.resolve_options(generation.get("method_options", {}))
     if options["guidance_weight"] <= 0 or options["uniform_targets"]:
         raise ValueError("Full synthesis must enable guidance and loss-shifted target masses")
@@ -246,7 +247,7 @@ def main():
     parser.add_argument("--resume", action="store_true")
     args = parser.parse_args()
     try:
-        config = json.loads(args.config.read_text(encoding="utf-8"))
+        config = json.loads(config_path(args.config).read_text(encoding="utf-8"))
         run_comparison(config, args.device, args.resume)
     except (OSError, ValueError, RuntimeError, KeyError) as error:
         parser.exit(2, f"error: {error}\n")

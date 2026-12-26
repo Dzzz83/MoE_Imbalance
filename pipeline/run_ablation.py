@@ -5,14 +5,15 @@ import json
 import math
 from pathlib import Path
 
-import numpy as np
 import torch
-import torch.nn.functional as functional
 
+from pipeline.config_paths import config_path
 from pipeline.ablation_data import prepare_split
 from pipeline.ablation_weights import STRONG_OT_EXPONENT, transform_weights, weight_diagnostics
 from pipeline.data import load_training_data
-from pipeline.evaluate import compute_metrics, evaluate_checkpoint
+from pipeline.evaluate import evaluate_checkpoint
+from pipeline.experiments.common.receipts import completed_run as _completed_run, finish_run as _finish_run
+from pipeline.experiments.common.evaluation import evaluate_features, summarize_results
 from pipeline.extract_features import extract_features
 from pipeline.methods import finetuning, prototype_weights, reweighting
 from pipeline.model import create_model
@@ -95,6 +96,7 @@ def prepare_study(config, output_dir):
         write_json(config_path, config)
     pipeline_dir = Path(__file__).parent
     implementation = {name: file_sha256(pipeline_dir / name) for name in (
+        "experiments/common/receipts.py", "experiments/common/evaluation.py",
         "run_ablation.py", "ablation_data.py", "ablation_weights.py", "data.py", "model.py",
         "runtime.py", "train.py", "evaluate.py", "extract_features.py", "methods/baseline.py",
         "methods/finetuning.py", "methods/reweighting.py", "methods/prototype_weights.py",
@@ -106,29 +108,6 @@ def prepare_study(config, output_dir):
         write_json(provenance, implementation)
     split = prepare_split(config["train_data"], output_dir / "split", config["split_seed"])
     return config, output_dir, split
-
-
-def _completed_run(output_dir, identity):
-    """Reuse only completed, unchanged runs; never resume an interrupted optimizer."""
-    if not output_dir.exists():
-        return False
-    receipt_path = output_dir / "complete.json"
-    if not receipt_path.exists():
-        raise FileExistsError(f"Incomplete run exists: {output_dir}; preserve it and choose a new study folder")
-    receipt = _read(receipt_path)
-    if receipt["inputs"] != identity:
-        raise ValueError(f"Run inputs changed: {output_dir}")
-    for name, digest in receipt["files"].items():
-        if file_sha256(output_dir / name) != digest:
-            raise ValueError(f"Completed run file changed: {output_dir / name}")
-    return True
-
-
-def _finish_run(output_dir, identity):
-    atomic_write_json(output_dir / "complete.json", {
-        "inputs": identity,
-        "files": {p.name: file_sha256(p) for p in output_dir.iterdir() if p.is_file()},
-    })
 
 
 def _baseline(config, data_path, seed, output_dir, device, external=None):
@@ -191,38 +170,6 @@ def _seed_inputs(config, root, data_path, development_path, baseline_path, seed,
         bundle.update(development_features=dev_features, development_labels=dev_labels)
     atomic_torch_save(bundle, path)
     return bundle | {"cache_sha256": file_sha256(path)}
-
-
-@torch.inference_mode()
-def evaluate_features(model, features, labels, original_counts, device, batch_size, active_classes):
-    """Use one common loss and original-count reporting groups for every condition."""
-    predictions = []
-    total_loss = 0.0
-    states = [(module, module.training) for module in model.modules()]
-    try:
-        model.eval()
-        for start in range(0, len(labels), batch_size):
-            logits = model.fc(features[start:start + batch_size].to(device))
-            targets = labels[start:start + batch_size].to(device)
-            if not torch.isfinite(logits).all():
-                raise RuntimeError("Nonfinite development logits")
-            total_loss += functional.cross_entropy(logits, targets, reduction="sum").item()
-            predictions.extend(logits.argmax(dim=1).cpu().tolist())
-    finally:
-        for module, training in states:
-            module.training = training
-    metrics = compute_metrics(np.asarray(predictions), labels.numpy(), np.asarray(original_counts))
-    metrics["development_support"] = metrics.pop("test_support")
-    metrics["cross_entropy"] = total_loss / len(labels)
-    recalls = metrics["per_class_recall"]
-    for name, members in (
-        ("ot_active", active_classes),
-        ("fallback", [c for c in range(100) if c not in active_classes]),
-    ):
-        values = [recalls[c] for c in members]
-        metrics[f"{name}_class_count"] = len(members)
-        metrics[f"{name}_recall"] = float(np.mean(values)) if values and None not in values else None
-    return metrics
 
 
 def _continuation(config, data_path, baseline_path, bundle, original_counts, seed,
@@ -353,44 +300,6 @@ def _conditions(config):
 
 def _condition_name(condition, shuffle_seed):
     return condition if shuffle_seed is None else f"{condition}_{shuffle_seed}"
-
-
-def summarize_results(records, reference_condition="class_balanced"):
-    """Average shuffles within training seed before calculating paired effects."""
-    metric_names = ("balanced_accuracy", "accuracy", "head_recall", "medium_recall", "tail_recall")
-    by_condition = {}
-    for row in records:
-        by_condition.setdefault(row["condition"], {}).setdefault(row["seed"], []).append(row["metrics"])
-    references = by_condition[reference_condition]
-    summary = {}
-    for condition, seeds in by_condition.items():
-        summary[condition] = {}
-        for metric in metric_names:
-            means, differences, per_seed = [], [], []
-            for seed, metrics in sorted(seeds.items()):
-                values = [m[metric] for m in metrics]
-                reference_values = [m[metric] for m in references[seed]]
-                if None in reference_values or None in values:
-                    per_seed.append({"seed": seed, "mean": None, "paired_difference": None})
-                    continue
-                mean = float(np.mean(values))
-                means.append(mean)
-                difference = mean - float(np.mean(reference_values))
-                differences.append(difference)
-                per_seed.append({
-                    "seed": seed, "mean": mean, "paired_difference": difference,
-                    "shuffle_sd": float(np.std(values, ddof=1)) if len(values) > 1 else None,
-                    "individual_values": values,
-                })
-            complete = len(means) == len(seeds)
-            summary[condition][metric] = {
-                "mean": float(np.mean(means)) if complete else None,
-                "sample_sd": float(np.std(means, ddof=1)) if complete and len(means) > 1 else None,
-                "paired_difference_mean": float(np.mean(differences)) if complete else None,
-                "paired_difference_sd": float(np.std(differences, ddof=1)) if complete and len(means) > 1 else None,
-                "training_seed_count": len(seeds), "per_seed": per_seed,
-            }
-    return summary
 
 
 def _selected_schedule(root):
@@ -619,7 +528,7 @@ def run_final(config, root, split, device, data_root, download=False, on_progres
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stage", choices=("prepare", "pilot", "study", "strength", "freeze", "final"))
-    parser.add_argument("--config", type=Path, default=Path("configs/ablation_study.json"))
+    parser.add_argument("--config", type=Path, default=Path("configs/experiments/ablation_study.json"))
     parser.add_argument("--output-dir", type=Path, default=Path("outputs/ablation_study"))
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--data-root", type=Path, default=Path("data/raw"))
@@ -630,7 +539,7 @@ def main():
             root = args.output_dir.resolve()
             run_strength_study(root, resolve_device(args.device))
         else:
-            config, root, split = prepare_study(_read(args.config), args.output_dir)
+            config, root, split = prepare_study(_read(config_path(args.config)), args.output_dir)
             device = resolve_device(args.device)
             if args.stage == "pilot":
                 run_pilot(config, root, split, device)

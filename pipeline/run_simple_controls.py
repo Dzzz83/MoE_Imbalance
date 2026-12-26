@@ -8,9 +8,13 @@ import torch
 
 from pipeline.ablation_inputs import load_audit_inputs
 from pipeline import ablation_references as references
-from pipeline import run_weight_study as assignment
+from pipeline.experiments import assignment
+from pipeline.experiments.common.environment import environment
+from pipeline.experiments.common.identity import _tensor_hash as tensor_hash
 from pipeline.runtime import atomic_torch_save, atomic_write_json, file_sha256
-from pipeline.simple_control_weights import CONDITIONS, NATIVE_CONDITIONS, build_controls, replay_geometry
+from pipeline.training.continuation import _continuation as train_continuation
+from pipeline.simple_control_weights import CONDITIONS, NATIVE_CONDITIONS, build_controls
+from pipeline.experiments.common.geometry import replay_geometry
 
 METRICS = ("balanced_accuracy", "accuracy", "head_recall", "medium_recall", "tail_recall",
            "ot_active_recall", "fallback_recall", "cross_entropy")
@@ -157,14 +161,16 @@ def run_study(config, input_root, parent_root, output_root, device, on_progress=
     root = Path(output_root)
     source = Path(__file__).parent
     names = (
-        "run_simple_controls.py", "simple_control_weights.py", "ablation_references.py",
-        "run_weight_study.py", "ablation_inputs.py", "ablation_weights.py", "run_ablation.py",
+        "run_simple_controls.py", "simple_control_weights.py", "experiments/common/geometry.py", "ablation_references.py",
+        "experiments/common/receipts.py", "experiments/common/environment.py", "experiments/common/identity.py",
+        "experiments/common/evaluation.py", "training/continuation.py", "experiments/assignment.py",
+        "run_weight_study.py", "ablation_inputs.py", "ablation_weights.py",
         "runtime.py", "model.py", "evaluate.py", "extract_features.py",
         "methods/reweighting.py", "methods/prototype_weights.py",
     )
     implementation = {name: file_sha256(source / name) for name in names}
     manifest = {"config": config, "inputs": inputs["provenance"], "parent": parent["provenance"],
-                "implementation": implementation, "environment": assignment.environment(device),
+                "implementation": implementation, "environment": environment(device),
                 "expected_runs": [{"seed": s, "condition": c, "shuffle_seed": None}
                                   for s in config["seeds"] for c in CONDITIONS]}
     path = root / "study_config.json"
@@ -223,14 +229,14 @@ def run_study(config, input_root, parent_root, output_root, device, on_progress=
                 atomic_torch_save(values["geometry"], geometry_path)
             diagnostic = values["diagnostics"] | {
                 "geometry_sha256": file_sha256(geometry_path),
-                "scores_sha256": {k: assignment._tensor_hash(v) for k, v in parent["scores"][seed].items()},
-                "weights_sha256": {k: assignment._tensor_hash(v) for k, v in values["weights"].items()},
+                "scores_sha256": {k: tensor_hash(v) for k, v in parent["scores"][seed].items()},
+                "weights_sha256": {k: tensor_hash(v) for k, v in values["weights"].items()},
                 "replay": {"active_mask_and_cluster_sizes": "exact", "ot_rtol": 1e-5, "ot_atol": 1e-8},
             }
             atomic_write_json(folder / "controls.json", diagnostic)
             for condition in CONDITIONS:
                 run = root / f"runs/seed{seed}/{condition}"
-                metrics = assignment._continuation(
+                metrics = train_continuation(
                     config, inputs, seed, condition, None, values["weights"][condition],
                     parent["scores"][seed], run, device,
                 )

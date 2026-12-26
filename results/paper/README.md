@@ -86,7 +86,7 @@ figures, not verified compliance with a journal's submission requirements.
 The two families used **different baseline and classifier recipes**. Their results
 describe each experiment; they do not isolate the effect of synthesis
 versus reweighting under a common protocol. See the
-[historical recipe details](../../docs/ot_methods.md#historical-recipes-and-comparisons).
+[historical recipe details](../README.md#interpretation-and-provenance).
 All data and choices are descriptive of these existing experiments. The fixed
 dataset and three training seeds do not quantify variation across new datasets.
 

@@ -4,6 +4,7 @@ import argparse
 import json
 from pathlib import Path
 
+from pipeline.config_paths import config_path
 from pipeline.data import load_training_data
 from pipeline.methods import baseline, finetuning, reweighting
 from pipeline.model import create_model
@@ -78,7 +79,7 @@ def main():
     parser.add_argument("--device", default="cpu")
     args = parser.parse_args()
     try:
-        config = json.loads(args.config.read_text())
+        config = json.loads(config_path(args.config).read_text())
         checkpoint = run_training(config, args.output_dir, args.device)
     except (OSError, ValueError, RuntimeError) as error:
         parser.exit(2, f"error: {error}\n")

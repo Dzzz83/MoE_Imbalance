@@ -8,6 +8,7 @@ from pathlib import Path
 
 import torch
 
+from pipeline.config_paths import config_path
 from pipeline.data import NUM_CLASSES
 from pipeline.methods import reweighting
 from pipeline.runtime import resolve_device, seed_everything
@@ -16,13 +17,13 @@ from pipeline.train import resolve_config
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", type=Path, default=Path("configs/reweighting.json"))
+    parser.add_argument("--config", type=Path, default=Path("configs/reweighting/reweighting.json"))
     parser.add_argument("--examples", type=int, default=10_847)
     parser.add_argument("--device", default="cpu")
     args = parser.parse_args()
     if args.examples < NUM_CLASSES:
         parser.error("--examples must be at least 100")
-    config = resolve_config(json.loads(args.config.read_text()))
+    config = resolve_config(json.loads(config_path(args.config).read_text()))
     if config["method"] != "reweighting":
         parser.error("--config must select reweighting")
     options = config["method_options"]

@@ -203,7 +203,7 @@ def test_attached_baseline_reuse_requires_the_same_checkpoint(tmp_path, training
     )
     prepared = tmp_path / "train.npz"
     save_training_data(prepared, training_data)
-    config = json.loads((kaggle.CODE_ROOT / "configs/baseline.json").read_text())
+    config = json.loads((kaggle.CODE_ROOT / "configs/baseline/baseline.json").read_text())
     config.update(train_data=str(prepared), num_workers=2, seed=0)
     attached = tmp_path / "attached.pt"
     model = create_model()

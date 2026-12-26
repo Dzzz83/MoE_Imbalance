@@ -6,30 +6,12 @@ import torch
 import torch.nn.functional as functional
 
 from pipeline.ablation_weights import _midranks, reassign_by_priority, transform_weights
-from pipeline.methods import prototype_weights
 
 CONDITIONS = (
     "cluster_balanced", "prototype_distance", "easy_rank",
     "cluster_rank_strong", "distance_rank_strong",
 )
 NATIVE_CONDITIONS = CONDITIONS[:3]
-
-
-def replay_geometry(bundle, seed):
-    """Replay the original RNG sequence and solver before accepting any geometry."""
-    geometry = []
-    replayed, diagnostics = prototype_weights.build_weights(
-        bundle["features"], bundle["labels"],
-        {"seed": seed, "method_options": bundle["inputs"]["prototype_options"]},
-        torch.device("cpu"), geometry=geometry,
-    )
-    for original, current in zip(bundle["prototype_diagnostics"], diagnostics):
-        for key in ("class_index", "used_ot", "cluster_sizes", "fallback_reason"):
-            if original[key] != current[key]:
-                raise ValueError(f"Prototype geometry replay mismatch: class {current['class_index']} {key}")
-    if not torch.allclose(replayed, bundle["ot_weights"], rtol=1e-5, atol=1e-8):
-        raise ValueError("Replayed original OT weights disagree with the published cache")
-    return geometry
 
 
 def build_controls(bundle, geometry, scores, strong):

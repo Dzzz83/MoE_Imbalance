@@ -57,7 +57,7 @@ def test_sinkhorn_changes_row_weights_and_rejects_unconverged_plan():
 
 @pytest.mark.parametrize("mode", ["class_balanced", "cluster_balanced", "sinkhorn", "sava"])
 def test_prototype_finetuning_config_and_checkpoint(tmp_path, all_class_training_data, mode):
-    config_dir = Path(__file__).resolve().parents[1] / "configs"
+    config_dir = Path(__file__).resolve().parents[1] / "configs" / "reweighting"
     uniform = train.resolve_config(json.loads((config_dir / "uniform_finetuning.json").read_text()))
     config = train.resolve_config(json.loads((config_dir / f"{mode}_finetuning.json").read_text()))
     for key in ("seed", "batch_size", "num_workers", "train_data"):
