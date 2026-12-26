@@ -19,15 +19,15 @@ REPOSITORY_SLUG = "Dzzz83/MoE_Imbalance"
 REPOSITORY = f"https://github.com/{REPOSITORY_SLUG}.git"
 RELEASES_API = f"https://api.github.com/repos/{REPOSITORY_SLUG}/releases"
 RELEASE_UPLOADS = f"https://uploads.github.com/repos/{REPOSITORY_SLUG}/releases"
-SOURCE_REF = "ablation_study"
+SOURCE_REF = "master"
 # Optional exact published commit. Otherwise the first run resolves SOURCE_REF,
 # and later sessions reuse the commit recorded on the results branch.
 SOURCE_COMMIT = None
-# Stage C2: 30 CPU fits on cached features. No CIFAR attachment or GPU needed.
-# For C1's 18 image continuations use ("ot_contribution",), a GPU, and CIFAR-100.
+# C1 needs a GPU and CIFAR-100 training images. C2 completed on an earlier
+# source commit. Use the script from its results manifest for recovery.
 # Historical modes, including ("controlled_bias",), remain available.
 # Use ("audit",) to audit an existing stronger OT run without training.
-STAGES = ("synthetic_reweighting",)
+STAGES = ("ot_contribution",)
 IS_FOLLOWUP = STAGES in (("synthetic_reweighting",), ("ot_contribution",))
 IS_CONTROLLED_BIAS = STAGES == ("controlled_bias",)
 IS_SIMPLE_CONTROLS = STAGES == ("simple_controls",)
@@ -36,7 +36,9 @@ IS_WEIGHT_AUDIT = STAGES == ("audit",)
 IS_AUDIT_REBUILD = STAGES == ("rebuild_audit",)
 IS_STRENGTH_STUDY = STAGES == ("strength",)
 DEVELOPMENT_RESULTS_BRANCH = "ablation-study-results"
-STRENGTH_RESULTS_BRANCH = "ablation-strength-results"
+# Historical inputs stay fixed even if a new run creates a results branch.
+DEVELOPMENT_RESULTS_REF = "refs/tags/archive/2026-12-26/ablation-study-results"
+STRENGTH_RESULTS_REF = "refs/tags/archive/2026-12-26/ablation-strength-results"
 
 
 def study_locations(stages):
@@ -434,7 +436,7 @@ def prepare_rebuilt_study(source_commit, auth_env):
 
     marker_path = WORK_ROOT / "rebuild.json"
     saved = json.loads(marker_path.read_text()) if marker_path.exists() else None
-    reports_ref = saved["development_results_commit"] if saved else f"refs/heads/{DEVELOPMENT_RESULTS_BRANCH}"
+    reports_ref = saved["development_results_commit"] if saved else DEVELOPMENT_RESULTS_REF
     run(["git", "fetch", "--no-tags", "origin", reports_ref], cwd=CODE_ROOT, env=auth_env)
     reports_commit = run(["git", "rev-parse", "FETCH_HEAD"], cwd=CODE_ROOT, capture=True)
     recovery = {"development_results_commit": reports_commit, "training_source_commit": source_commit}
@@ -704,7 +706,7 @@ def save_weight_audit(study, bundles, expected, output, source_commit, auth_env,
 
 
 def execute_weight_audit(source_commit, auth_env):
-    run(["git", "fetch", "--no-tags", "origin", f"refs/heads/{STRENGTH_RESULTS_BRANCH}"],
+    run(["git", "fetch", "--no-tags", "origin", STRENGTH_RESULTS_REF],
         cwd=RESULTS_ROOT, env=auth_env)
     strength_commit = run(["git", "rev-parse", "FETCH_HEAD"], cwd=RESULTS_ROOT, capture=True)
     strength = json.loads(run(["git", "show", f"{strength_commit}:reports/strength_config.json"],

@@ -205,7 +205,7 @@ def test_rebuild_uses_published_split_and_schedule_and_pushes_results(tmp_path, 
             return reports_commit
         if command[1] == "show":
             return json.dumps(published[command[2].split(":reports/")[1]])
-        assert command == ["git", "fetch", "--no-tags", "origin", "refs/heads/ablation-study-results"]
+        assert command == ["git", "fetch", "--no-tags", "origin", "refs/tags/archive/2026-12-26/ablation-study-results"]
 
     monkeypatch.setattr(kaggle, "WORK_ROOT", work)
     monkeypatch.setattr(kaggle, "RESULTS_ROOT", tmp_path / "results")
@@ -389,7 +389,7 @@ def test_weight_audit_uses_matching_artifacts_and_handles_weight_ties(tmp_path, 
 
     def read_results(command, **kwargs):
         if command[1] == "fetch":
-            assert command[-1] == "refs/heads/ablation-strength-results"
+            assert command[-1] == "refs/tags/archive/2026-12-26/ablation-strength-results"
         elif command[1] == "rev-parse":
             return "a" * 40
         elif command[1] == "show":
@@ -472,7 +472,7 @@ def test_initial_checkout_resolves_a_real_branch_and_keeps_source_clean(tmp_path
     source = tmp_path / "source"
     (source / "pipeline").mkdir(parents=True)
     (source / "pipeline/run_ablation.py").write_text("# published source\n")
-    git("init", "--initial-branch", "ablation_study", cwd=source)
+    git("init", "--initial-branch", "master", cwd=source)
     git("config", "user.name", "Ablation tests", cwd=source)
     git("config", "user.email", "ablation@example.invalid", cwd=source)
     git("add", "pipeline/run_ablation.py", cwd=source)
@@ -483,7 +483,6 @@ def test_initial_checkout_resolves_a_real_branch_and_keeps_source_clean(tmp_path
     monkeypatch.setattr(kaggle, "CODE_ROOT", tmp_path / "checkout")
     monkeypatch.setattr(kaggle, "RESULTS_ROOT", tmp_path / "results")
     monkeypatch.setattr(kaggle, "SOURCE_COMMIT", None)
-    monkeypatch.setattr(kaggle, "SOURCE_REF", "ablation_study")
     assert kaggle.prepare_repositories(os.environ.copy()) == commit
     assert git("rev-parse", "HEAD", cwd=kaggle.CODE_ROOT) == commit
     assert git("status", "--porcelain", cwd=kaggle.CODE_ROOT) == ""

@@ -21,8 +21,14 @@ are reserved for final evaluation and never enter training.
 
 Start with the [research handoff](docs/HANDOFF.md) and
 [Stage C Kaggle instructions](docs/PLAN.md#implemented-stage-c-commands-and-kaggle-delivery).
-Run feature-space SMOTE (C2) first, then image fine-tuning (C1).
+Feature-space SMOTE (C2) is complete. Image fine-tuning (C1) is next.
 Both use pinned baselines with a fixed development split.
+
+Development now uses `master`. Archived branch tips are available as
+`archive/2026-12-26/<original-branch-name>` tags. For example, fetch the
+original development results with
+`git fetch origin refs/tags/archive/2026-12-26/ablation-study-results`.
+The [results guide](results/README.md) describes the historical comparisons.
 
 ### Full-pool baseline
 

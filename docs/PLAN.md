@@ -1,7 +1,7 @@
 # OT reweighting ablation study
 
-On `ablation_study`, run **C2 first, then C1**. Both are implemented and
-await scientific training on Kaggle. Run both regardless of either outcome.
+[C2 completed all 30 fits](https://github.com/Dzzz83/MoE_Imbalance/blob/bfe976ed08c30c691f45c386cfb83c6fc036a18b/reports/study_status.json).
+Run **C1** from `master` on Kaggle regardless of the C2 outcome.
 Start with the [Kaggle instructions](#implemented-stage-c-commands-and-kaggle-delivery).
 Use the [decision rules](#measurements-and-decision-rules) before considering
 [confirmation](#stage-d-confirmation-and-research-decision).
@@ -74,8 +74,8 @@ and caches itself; no old notebook output is required.
 
 | Experiment | Script setting | Accelerator / images | Results branch | Working folder |
 |---|---|---|---|---|
-| C2 first | `STAGES = ("synthetic_reweighting",)` (default) | CPU; no CIFAR attachment | `ablation-synthetic-reweighting-results` | `/kaggle/working/ot-synthetic-reweighting` |
-| C1 | `STAGES = ("ot_contribution",)` | GPU; attach CIFAR-100 at `RAW_CIFAR_ROOT`, or explicitly set `ALLOW_DOWNLOAD = True` | `ablation-ot-contribution-results` | `/kaggle/working/ot-ot-contribution` |
+| C2 (complete) | `STAGES = ("synthetic_reweighting",)` | CPU; no CIFAR attachment | `ablation-synthetic-reweighting-results` | `/kaggle/working/ot-synthetic-reweighting` |
+| C1 | `STAGES = ("ot_contribution",)` (default) | GPU; attach CIFAR-100 at `RAW_CIFAR_ROOT`, or explicitly set `ALLOW_DOWNLOAD = True` | `ablation-ot-contribution-results` | `/kaggle/working/ot-ot-contribution` |
 
 Use a separate fresh notebook for C1. Set `FOLLOWUP_PREFLIGHT_ONLY = True` for
 input/generation/weight checks without fitting or publication. Set it back to
@@ -106,7 +106,7 @@ fallback and weight invariants, exact class/origin shuffles, solver failure,
 partial image batches, backbone updates, BN preservation, image checkpoint
 inference, casting, tamper rejection and recovery. Pinned-input preflight checks
 are recorded in the handoff. These checks establish workflow correctness;
-scientific results and CUDA execution remain unverified until Kaggle training.
+C1 training and CUDA execution remain unverified.
 
 ## Stage C: two bounded follow-up experiments
 
