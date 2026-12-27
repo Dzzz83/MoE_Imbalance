@@ -1,3 +1,4 @@
+# Python environment, tests and packaging
 .venv/
 __pycache__/
 *.py[cod]
@@ -5,7 +6,28 @@ __pycache__/
 *.egg-info/
 build/
 dist/
+
+# Local datasets and experiment workspaces
 /data/
 /outputs/
+
+# Binary artifacts and local diagnostics in custom output directories
+# Keep managed reports and training.log publishable on the results branch.
+*.pt
+*.pt.tmp
+*.npz
+events.jsonl
+timings.jsonl
+error.log
+
+# Notebook and editor state
+.ipynb_checkpoints/
+/.vscode/
+/.idea/
+
+# Local credentials and tooling
+/.aws/
+/.env
+/.env.local
 /AGENTS.md
 /pet/

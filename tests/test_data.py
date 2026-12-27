@@ -1,8 +1,7 @@
 import numpy as np
 import pytest
 
-from pipeline.ablation_data import split_positions
-from pipeline.data import select_long_tail
+from pipeline.data import select_long_tail, split_positions
 
 
 @pytest.mark.parametrize("classes, size", [(10, 12406), (100, 10847)])

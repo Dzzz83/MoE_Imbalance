@@ -27,9 +27,8 @@ incrementally. Interrupted checkpoints stay local.
 The [baseline workflow](../README.md#compare-the-five-fundamental-baselines)
 uses four independent fits per seed and partition. Derive LA from the
 matching CE predictions before pooling folds. The report compares one
-candidate with the strongest baseline mean per metric on common seeds. See the
-[architecture map](ARCHITECTURE.md) to distinguish this path from the
-historical CLI.
+candidate with the strongest baseline mean per metric on common seeds. The
+[architecture map](ARCHITECTURE.md) traces these steps.
 
 All 103 tests in the redesigned suite passed after cleanup, including
 both multi-worker cases with normal CPU scheduling. Historical study

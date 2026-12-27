@@ -1,12 +1,10 @@
 """Prepare the retained training pool and expose ordinary image datasets."""
 
-import argparse
 from dataclasses import dataclass
-from pathlib import Path
 
 import numpy as np
 from torch.utils.data import Dataset
-from torchvision import datasets, transforms
+from torchvision import transforms
 from torchvision.transforms.functional import to_pil_image
 
 NUM_CLASSES = 100
@@ -68,73 +66,26 @@ def select_long_tail(labels, imbalance_factor=0.01, seed=42, *, num_classes=NUM_
     return np.sort(np.concatenate(selected))
 
 
-def _validate_training_data(data):
-    if data.labels.dtype != np.int64 or data.labels.ndim != 1 or not len(data.labels):
-        raise ValueError("labels must be a nonempty int64 array with shape (N,)")
-    if data.images.dtype != np.uint8 or data.images.shape != (len(data.labels), 32, 32, 3):
-        raise ValueError("images must be uint8 with shape (N, 32, 32, 3)")
-    if np.any((data.labels < 0) | (data.labels >= NUM_CLASSES)):
-        raise ValueError("labels must be in [0, 99]")
-    if data.class_counts.dtype != np.int64 or data.class_counts.shape != (NUM_CLASSES,):
-        raise ValueError("class_counts must be int64 with shape (100,)")
-    if not np.array_equal(data.class_counts, np.bincount(data.labels, minlength=NUM_CLASSES)):
-        raise ValueError("class_counts do not match labels")
-    _validate_preparation_settings(
-        data.data_settings["imbalance_factor"], data.data_settings["data_seed"]
-    )
-
-
-def save_training_data(path, data):
-    """Save only retained images, without replacing an existing population."""
-    _validate_training_data(data)
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("xb") as destination:
-        np.savez_compressed(
-            destination,
-            images=data.images,
-            labels=data.labels,
-            class_counts=data.class_counts,
-            **data.data_settings,
-        )
-
-
-def load_training_data(path) -> TrainingData:
-    with np.load(path, allow_pickle=False) as prepared:
-        required = {"images", "labels", "class_counts", "imbalance_factor", "data_seed"}
-        missing = required - set(prepared.files)
-        if missing:
-            raise ValueError(f"Prepared data is missing fields: {', '.join(sorted(missing))}")
-        data = TrainingData(
-            images=prepared["images"],
-            labels=prepared["labels"],
-            class_counts=prepared["class_counts"],
-            data_settings={
-                "imbalance_factor": prepared["imbalance_factor"].item(),
-                "data_seed": prepared["data_seed"].item(),
-            },
-        )
-    _validate_training_data(data)
-    return data
-
-
-def prepare_data(data_root, output, imbalance_factor=0.01, seed=42, download=False):
-    output = Path(output)
-    if output.exists():
-        raise FileExistsError(f"Prepared data already exists: {output}")
-    _validate_preparation_settings(imbalance_factor, seed)
-    source = datasets.CIFAR100(root=str(data_root), train=True, download=download)
-    labels = np.asarray(source.targets, dtype=np.int64)
-    selected = select_long_tail(labels, imbalance_factor, seed)
-    retained_labels = labels[selected]
-    data = TrainingData(
-        images=source.data[selected],
-        labels=retained_labels,
-        class_counts=np.bincount(retained_labels, minlength=NUM_CLASSES),
-        data_settings={"imbalance_factor": imbalance_factor, "data_seed": seed},
-    )
-    save_training_data(output, data)
-    return data
+def split_positions(labels, seed=43, *, num_classes=NUM_CLASSES):
+    """Return sorted fit and validation indices within the retained pool."""
+    labels = np.asarray(labels)
+    if (
+        labels.ndim != 1 or not np.issubdtype(labels.dtype, np.integer)
+        or np.any((labels < 0) | (labels >= num_classes))
+    ):
+        raise ValueError(f"Split labels must be an integer vector in [0, {num_classes - 1}]")
+    counts = np.bincount(labels, minlength=num_classes)
+    if (counts < 5).any():
+        raise ValueError("The validation split requires at least five retained examples per class")
+    if type(seed) is not int or not 0 <= seed < 2**32:
+        raise ValueError("split_seed must be an integer in [0, 2**32)")
+    generator = np.random.default_rng(seed)
+    development = np.sort(np.concatenate([
+        generator.choice(np.flatnonzero(labels == c), max(1, int(count // 5)), replace=False)
+        for c, count in enumerate(counts)
+    ]))
+    fitting = np.setdiff1d(np.arange(len(labels)), development)
+    return fitting, development
 
 
 def training_transform(dataset="cifar100"):
@@ -170,24 +121,3 @@ class ImageDataset(Dataset):
 def make_dataset(data, transform) -> Dataset:
     """Create a view; transforms receive a PIL image, as in torchvision CIFAR."""
     return ImageDataset(data, transform)
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--data-root", type=Path, default=Path("data/raw"))
-    parser.add_argument("--output", type=Path, default=Path("data/prepared/train.npz"))
-    parser.add_argument("--imbalance-factor", type=float, default=0.01)
-    parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--download", action="store_true")
-    args = parser.parse_args()
-    try:
-        data = prepare_data(
-            args.data_root, args.output, args.imbalance_factor, args.seed, args.download
-        )
-    except (OSError, ValueError, RuntimeError) as error:
-        parser.exit(2, f"error: {error}\n")
-    print(f"Saved {len(data.labels):,} retained training images to {args.output}")
-
-
-if __name__ == "__main__":
-    main()

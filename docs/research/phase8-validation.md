@@ -62,8 +62,8 @@ assertion.
 
 Before test cleanup, the suite included an archived Stage B test that
 compared the redesigned model source with an older digest. The historical
-study tests were removed from the active suite. The integrity check in
-the archived workflow remains unchanged.
+study tests were removed from the active suite. The [archived workflow](https://github.com/Dzzz83/MoE_Imbalance/blob/4b7df64abd8b4f5bc945a7f29b703887b51b81c7/docs/OT_ABLATION.md)
+preserves the original integrity check.
 
 PyTorch raised an internal non-monotonic clock assertion during worker
 startup in `test_streams_and_consumed_draws[2]`. The focused suite also

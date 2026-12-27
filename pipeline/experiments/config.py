@@ -30,7 +30,7 @@ def digest(value):
 
 def code_identity():
     package = Path(__file__).resolve().parents[1]
-    paths = ["run.py", "score.py", "ablation_data.py", "model.py", "data.py", "prepare.py", "runtime.py",
+    paths = ["run.py", "score.py", "model.py", "data.py", "prepare.py", "runtime.py",
              "training/experiment.py", "training/epochs.py", "training/baselines.py",
              "training/recovery.py", "training/diagnostics.py", "evaluation/metrics.py",
              "evaluation/runs.py", "evaluation/adjust.py", "experiments/config.py"]

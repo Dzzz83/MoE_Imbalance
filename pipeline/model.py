@@ -60,23 +60,15 @@ class ResNet32Backbone(nn.Module):
 
 
 class ResNet32(nn.Module):
-    def __init__(self, num_classes=100, *, legacy_init=True):
+    def __init__(self, num_classes):
         super().__init__()
         self.backbone = ResNet32Backbone()
         self.fc = nn.Linear(64, num_classes)
-        if legacy_init:
-            nn.init.kaiming_normal_(self.fc.weight)
-        else:
-            nn.init.normal_(self.fc.weight, mean=0.0, std=0.01)
+        nn.init.normal_(self.fc.weight, mean=0.0, std=0.01)
         nn.init.zeros_(self.fc.bias)
 
     def forward(self, images):
         return self.fc(self.backbone(images))
-
-
-def create_model() -> ResNet32:
-    """Historical CIFAR-100 factory using the caller's RNG stream."""
-    return ResNet32()
 
 
 def create_experiment_model(dataset: str, seed: int) -> ResNet32:
@@ -89,4 +81,4 @@ def create_experiment_model(dataset: str, seed: int) -> ResNet32:
     with torch.random.fork_rng(devices=[]), torch.device("cpu"):
         # Seed only the CPU generator so accelerator streams stay untouched.
         torch.random.default_generator.manual_seed(seed)
-        return ResNet32(CLASSES[dataset], legacy_init=False)
+        return ResNet32(CLASSES[dataset])

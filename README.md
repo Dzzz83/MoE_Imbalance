@@ -7,14 +7,7 @@ with four training recipes, checkpoint recovery and five baseline evaluations.
 ## Current work
 
 Start with the [project roadmap](docs/PLAN.md) and its current checkpoint.
-The [previous Stage C instructions](docs/OT_ABLATION.md#implemented-stage-c-commands-and-kaggle-delivery)
-remain available for reproducing the earlier OT study.
-
-Development now uses `master`. Archived branch tips are available as
-`archive/2026-12-26/<original-branch-name>` tags. For example, fetch the
-original development results with
-`git fetch origin refs/tags/archive/2026-12-26/ablation-study-results`.
-The [results guide](results/README.md) describes the historical comparisons.
+See the [research handoff](docs/HANDOFF.md) for next steps.
 
 ### Test the redesigned workflow
 
@@ -69,9 +62,7 @@ train, validation = load_train_validation("data/prepared/cifar10_if0.01", "cifar
 The loader verifies both partitions and applies a random 32×32 crop with
 4 pixels of padding and a 50% horizontal flip to training images on access.
 Validation and the separate `load_test` loader use deterministic normalization.
-Reserve test evaluation for a frozen recipe. These datasets are for the
-redesigned pipeline. The existing full-pool training commands below continue
-to use their original CIFAR-100 file format.
+Reserve test evaluation for a frozen recipe.
 
 ### Run a matched experiment
 
@@ -288,9 +279,7 @@ scale and zero offset. Classifier weights have a normal distribution with
 mean 0 and standard deviation 0.01, and biases start at zero.
 
 Initialization leaves the caller's RNG stream unchanged. Seed data loading
-and augmentation separately. Historical `create_model()` callers keep
-the CIFAR-100 Kaiming classifier initialization and caller RNG behavior.
-The CIFAR-100 state dictionary keys and dimensions are unchanged.
+and augmentation separately.
 
 ### Train one redesigned CIFAR fit
 
@@ -560,109 +549,21 @@ scores and cosine nearest-class-mean scores outside the official results.
 It averages normalized fit features per class and normalizes the prototypes
 before comparison. Zero or nonfinite norms stop the probe.
 
-## Historical CIFAR-100 training
-
-| Method | What it does | Status |
-|---|---|---|
-| Baseline | Ordinary cross-entropy training | Implemented |
-| Uniform fine-tuning | Continues a saved baseline classifier with equal example weights | Implemented |
-| OT reweighting | Learns how much each real example contributes | Implemented |
-| OT synthesis | Creates extra features for underrepresented classes | Implemented |
-
-### Full-pool baseline
-
-Use the following commands for a standalone baseline. Skip them for Stage C.
-
-Use Python 3.11+ and run these commands from the repository root.
-
-**1. Install**
-
-```bash
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install -e '.[dev]'
-```
-
-**2. Prepare the training data**
-
-```bash
-python -m pipeline.data --download
-```
-
-**3. Train the baseline**
-
-```bash
-python -m pipeline.train \
-  --config configs/baseline/baseline.json \
-  --output-dir outputs/baseline_seed0 \
-  --device cuda
-```
-
-**4. Evaluate**
-
-```bash
-python -m pipeline.evaluate \
-  --checkpoint outputs/baseline_seed0/final.pt \
-  --output outputs/baseline_seed0/metrics.json \
-  --device cuda
-```
-
-- **No GPU?** Replace `--device cuda` with `--device cpu`.
-- **Change training settings:** edit [configs/baseline/baseline.json](configs/baseline/baseline.json).
-- **Train OT reweighting** with `configs/reweighting/reweighting.json`.
-- **Compare fine-tuning methods** with `configs/reweighting/uniform_finetuning.json` and
-  `configs/reweighting/ot_finetuning.json`. Both load `outputs/baseline_seed0/final.pt`.
-- **Outputs:** configuration, training history, final checkpoint, and metrics.
-- **Another training run:** choose a new output folder to avoid overwriting results.
-
-Evaluation reports overall accuracy, balanced accuracy, and per-class and
-Head/Medium/Tail recall.
-
-### Extract features for OT synthesis
-
-After baseline pretraining, freeze the backbone and cache the retained training
-features using deterministic preprocessing:
-
-```bash
-python -m pipeline.extract_features \
-  --checkpoint outputs/baseline_seed0/final.pt \
-  --train-data data/prepared/train.npz \
-  --output outputs/baseline_seed0/train_features.pt \
-  --device cuda
-```
-
-The cache contains raw features `(10847, 64)`, aligned labels, real class counts,
-data settings, the synthesis coordinate scale, and input file SHA-256 hashes.
-Load it with `torch.load(path, map_location="cpu", weights_only=True)`.
-Extraction does not modify the pretrained checkpoint or use test images.
-Existing caches are not overwritten. Loading the checkpoint in a new process
-requires freezing the backbone again before any further classifier training.
-
-Generate synthetic features, continue classifier training, and evaluate:
-
-```bash
-python -m pipeline.methods.synthesis --config configs/synthesis/synthesis_matched_seed0.json --device cuda
-python -m pipeline.train_classifier --config configs/synthesis/classifier_synthesis_matched_seed0.json --device cuda
-python -m pipeline.evaluate --checkpoint outputs/classifier_synthesis_matched_seed0/final.pt --output outputs/classifier_synthesis_matched_seed0/metrics.json --device cuda
-```
-
-Both OT paths can start from the baseline above. For earlier experiments,
-see [historical recipes](results/README.md#interpretation-and-provenance).
-
 ## Project structure
 
-See the [architecture map](docs/ARCHITECTURE.md) for training paths, experiment
-runners, shared code and recovery. The [research handoff](docs/HANDOFF.md)
-identifies the next design decision and the working state.
+The [architecture map](docs/ARCHITECTURE.md) follows a fit from data
+preparation through training, evaluation and publication. Experiment plans
+live in [configs/experiments](configs/experiments), with shared defaults in
+[training.yaml](configs/training.yaml).
 
-Existing CLI commands using `configs/<name>.json` still work from the repository
-root. Use the grouped paths for new commands. The original classifier paths
-are symlinks so the classifier source hash remains valid for resume.
+## Historical experiments
 
-## Results
-
-See the [historical results](results/README.md) and the
-[paused OT study](docs/PLAN.md#previous-experiments).
+Use [revision 4b7df64](https://github.com/Dzzz83/MoE_Imbalance/blob/4b7df64abd8b4f5bc945a7f29b703887b51b81c7/README.md#historical-cifar-100-training)
+for the retired CIFAR-100 commands, JSON recipes and checkpoint formats.
+The [OT protocol](https://github.com/Dzzz83/MoE_Imbalance/blob/4b7df64abd8b4f5bc945a7f29b703887b51b81c7/docs/OT_ABLATION.md) and
+[saved results](https://github.com/Dzzz83/MoE_Imbalance/blob/4b7df64abd8b4f5bc945a7f29b703887b51b81c7/results/README.md) are preserved there.
+Archived branch tips use tags of the form
+`archive/2026-12-26/<original-branch-name>`.
 
 ## References
 

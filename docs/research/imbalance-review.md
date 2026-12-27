@@ -31,7 +31,7 @@ Sources in local Git are the historical tag `archive/2026-12-26/prototype-weight
 
 ## Proposed research decision
 
-Keep the existing [screen](../PLAN.md#measurements-and-decision-rules) intact. C1 can close the OT question with trainable features. For a new study, predeclare a joint target of at least one percentage point on both metrics against each designated comparator. With 30 Tail classes, one Tail point contributes only 0.30 balanced points if other recalls stay fixed.
+Keep the existing [screen](https://github.com/Dzzz83/MoE_Imbalance/blob/4b7df64abd8b4f5bc945a7f29b703887b51b81c7/docs/OT_ABLATION.md#measurements-and-decision-rules) intact. C1 can close the OT question with trainable features. For a new study, predeclare a joint target of at least one percentage point on both metrics against each designated comparator. With 30 Tail classes, one Tail point contributes only 0.30 balanced points if other recalls stay fixed.
 
 First compare raw logits with logits minus log fitting class frequency on the same CE checkpoints. Record true-class rank, top-five recall, rival class group, and correct-to-wrong as well as wrong-to-correct transitions. Use the development set for evaluation only. Compare against class-balanced continuation, a matched unweighted continuation and [Balanced Softmax](https://arxiv.org/pdf/2007.10740) trained from scratch. [Logit adjustment](https://arxiv.org/pdf/2007.07314) already addresses prior bias. Its unit-strength training form overlaps Balanced Softmax. Count that once.
 

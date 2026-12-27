@@ -1,1 +1,1 @@
-"""Shared CIFAR-100-LT data, training, and evaluation."""
+"""Shared long-tailed CIFAR data, training, and evaluation."""

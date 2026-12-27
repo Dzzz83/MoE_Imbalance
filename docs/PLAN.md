@@ -11,6 +11,10 @@ the launcher and budget comparison. Use a fresh name after publishing the
 tested source to master. No separate short training run is required.
 Keep Phase 9 deferred until the acceptance criteria below are reviewed.
 
+The retired OT workflows are [archived](#previous-experiments). Moving
+stratification into the shared data module changed the source digest for
+fit reuse. Start screening from the published cleanup revision.
+
 ### 1. Exercise actual screening on Kaggle
 
 1. Ensure the tested revision is on GitHub master and use a fresh experiment
@@ -135,7 +139,7 @@ and move completed implementation details out of the active plan.
 
 ## Previous experiments
 
-The [frozen OT ablation protocol](OT_ABLATION.md) preserves the earlier
+The [frozen OT ablation protocol](https://github.com/Dzzz83/MoE_Imbalance/blob/4b7df64abd8b4f5bc945a7f29b703887b51b81c7/docs/OT_ABLATION.md) preserves the earlier
 data split, decision rules and recovery commands. C2 completed all 30 fits.
 C1 is unverified and paused during the redesign. Do not resume either
 study as part of the shared infrastructure work.

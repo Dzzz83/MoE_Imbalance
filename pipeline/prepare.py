@@ -8,10 +8,9 @@ from tempfile import TemporaryDirectory
 import numpy as np
 from torchvision import datasets
 
-from pipeline.ablation_data import split_positions
 from pipeline.data import (
     CLASSES, NORMALIZATION, TrainingData, evaluation_transform, make_dataset,
-    retention_counts, select_long_tail, training_transform,
+    retention_counts, select_long_tail, split_positions, training_transform,
 )
 from pipeline.data_figures import save_figures
 from pipeline.runtime import file_sha256, write_json

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "cifar-shared-pipeline"
 version = "0.1.0"
-description = "Shared CIFAR-100-LT training and evaluation"
+description = "Long-tailed CIFAR-10 and CIFAR-100 training and evaluation"
 requires-python = ">=3.11"
 dependencies = ["torch>=2.2", "torchvision>=0.17", "numpy>=1.26", "pillow>=10.1", "PyYAML>=6.0", "requests>=2.31"]
 
