@@ -1,3 +1,4 @@
 ce seed0 validation | starting
 ce seed0 validation | epoch 1/50 loss 4.0589 train 6.56% val 7.27% BA 2.87% Tail 0.00% ETA 417s
 ce seed0 validation | epoch 3/50 loss 3.5663 train 15.66% val 17.27% BA 5.64% Tail 0.00% ETA 391s
+ce seed0 validation | epoch 5/50 loss 3.2787 train 21.17% val 20.13% BA 6.75% Tail 0.00% paused
