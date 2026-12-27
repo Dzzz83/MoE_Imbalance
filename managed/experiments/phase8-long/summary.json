@@ -2,7 +2,6 @@
   "stage": "custom",
   "split": "validation",
   "missing": [
-    "bs seed0 validation",
     "ce seed1 validation",
     "la seed1 validation",
     "ros seed1 validation",
@@ -20,8 +19,811 @@
     2
   ],
   "preliminary": true,
-  "matched": [],
-  "methods": [],
+  "matched": [
+    0
+  ],
+  "methods": [
+    {
+      "method": "bs",
+      "partition": "validation",
+      "metric": "balanced_accuracy",
+      "n": 1,
+      "mean": 0.4040572147325354,
+      "sample_sd": null
+    },
+    {
+      "method": "bs",
+      "partition": "validation",
+      "metric": "tail_recall",
+      "n": 1,
+      "mean": 0.20959595959595959,
+      "sample_sd": null
+    },
+    {
+      "method": "bs",
+      "partition": "validation",
+      "metric": "accuracy",
+      "n": 1,
+      "mean": 0.5748474894415767,
+      "sample_sd": null
+    },
+    {
+      "method": "bs",
+      "partition": "validation",
+      "metric": "head_recall",
+      "n": 1,
+      "mean": 0.6029149065491928,
+      "sample_sd": null
+    },
+    {
+      "method": "bs",
+      "partition": "validation",
+      "metric": "medium_recall",
+      "n": 1,
+      "mean": 0.3997900850136326,
+      "sample_sd": null
+    },
+    {
+      "method": "bs",
+      "partition": "validation",
+      "metric": "macro_f1",
+      "n": 1,
+      "mean": 0.38348533319041833,
+      "sample_sd": null
+    },
+    {
+      "method": "bs",
+      "partition": "validation",
+      "metric": "tail_precision",
+      "n": 1,
+      "mean": 0.08854016354016353,
+      "sample_sd": null
+    },
+    {
+      "method": "bs",
+      "partition": "validation",
+      "metric": "top5_accuracy",
+      "n": 1,
+      "mean": 0.7902393242609104,
+      "sample_sd": null
+    },
+    {
+      "method": "bs",
+      "partition": "validation",
+      "metric": "cross_entropy",
+      "n": 1,
+      "mean": 2.200599586546421,
+      "sample_sd": null
+    },
+    {
+      "method": "bs",
+      "partition": "validation",
+      "metric": "training_seconds",
+      "n": 1,
+      "mean": 1349.5740287200015,
+      "sample_sd": null
+    },
+    {
+      "method": "bs",
+      "partition": "validation",
+      "metric": "preparation_seconds",
+      "n": 1,
+      "mean": 0.04138032999981078,
+      "sample_sd": null
+    },
+    {
+      "method": "bs",
+      "partition": "validation",
+      "metric": "peak_gpu_bytes",
+      "n": 1,
+      "mean": 373488128.0,
+      "sample_sd": null
+    },
+    {
+      "method": "bs",
+      "partition": "validation",
+      "metric": "trainable_parameters",
+      "n": 1,
+      "mean": 470004.0,
+      "sample_sd": null
+    },
+    {
+      "method": "bs",
+      "partition": "validation",
+      "metric": "inference_seconds",
+      "n": 1,
+      "mean": 0.5146959109997624,
+      "sample_sd": null
+    },
+    {
+      "method": "bs",
+      "partition": "validation",
+      "metric": "validation_seconds",
+      "n": 1,
+      "mean": 106.35896061400035,
+      "sample_sd": null
+    },
+    {
+      "method": "bs",
+      "partition": "validation",
+      "metric": "preparation_and_training_seconds",
+      "n": 1,
+      "mean": 1349.6154090500013,
+      "sample_sd": null
+    },
+    {
+      "method": "bs",
+      "partition": "validation",
+      "metric": "optimizer_updates",
+      "n": 1,
+      "mean": 13800.0,
+      "sample_sd": null
+    },
+    {
+      "method": "bs",
+      "partition": "validation",
+      "metric": "samples_processed",
+      "n": 1,
+      "mean": 1743200.0,
+      "sample_sd": null
+    },
+    {
+      "method": "bs",
+      "partition": "validation",
+      "metric": "adjustment_seconds",
+      "n": 0,
+      "mean": null,
+      "sample_sd": null
+    },
+    {
+      "method": "bs",
+      "partition": "validation",
+      "metric": "fit_evaluation_seconds",
+      "n": 1,
+      "mean": 22.13231382200047,
+      "sample_sd": null
+    },
+    {
+      "method": "ce",
+      "partition": "validation",
+      "metric": "balanced_accuracy",
+      "n": 1,
+      "mean": 0.36463410743020575,
+      "sample_sd": null
+    },
+    {
+      "method": "ce",
+      "partition": "validation",
+      "metric": "tail_recall",
+      "n": 1,
+      "mean": 0.10858585858585858,
+      "sample_sd": null
+    },
+    {
+      "method": "ce",
+      "partition": "validation",
+      "metric": "accuracy",
+      "n": 1,
+      "mean": 0.6152041295166588,
+      "sample_sd": null
+    },
+    {
+      "method": "ce",
+      "partition": "validation",
+      "metric": "head_recall",
+      "n": 1,
+      "mean": 0.657958563103415,
+      "sample_sd": null
+    },
+    {
+      "method": "ce",
+      "partition": "validation",
+      "metric": "medium_recall",
+      "n": 1,
+      "mean": 0.328454259625722,
+      "sample_sd": null
+    },
+    {
+      "method": "ce",
+      "partition": "validation",
+      "metric": "macro_f1",
+      "n": 1,
+      "mean": 0.3712589168117816,
+      "sample_sd": null
+    },
+    {
+      "method": "ce",
+      "partition": "validation",
+      "metric": "tail_precision",
+      "n": 1,
+      "mean": 0.11338383838383838,
+      "sample_sd": null
+    },
+    {
+      "method": "ce",
+      "partition": "validation",
+      "metric": "top5_accuracy",
+      "n": 1,
+      "mean": 0.8460816518066635,
+      "sample_sd": null
+    },
+    {
+      "method": "ce",
+      "partition": "validation",
+      "metric": "cross_entropy",
+      "n": 1,
+      "mean": 1.9957622529630565,
+      "sample_sd": null
+    },
+    {
+      "method": "ce",
+      "partition": "validation",
+      "metric": "training_seconds",
+      "n": 1,
+      "mean": 1367.8780433419988,
+      "sample_sd": null
+    },
+    {
+      "method": "ce",
+      "partition": "validation",
+      "metric": "preparation_seconds",
+      "n": 1,
+      "mean": 0.0,
+      "sample_sd": null
+    },
+    {
+      "method": "ce",
+      "partition": "validation",
+      "metric": "peak_gpu_bytes",
+      "n": 1,
+      "mean": 373487616.0,
+      "sample_sd": null
+    },
+    {
+      "method": "ce",
+      "partition": "validation",
+      "metric": "trainable_parameters",
+      "n": 1,
+      "mean": 470004.0,
+      "sample_sd": null
+    },
+    {
+      "method": "ce",
+      "partition": "validation",
+      "metric": "inference_seconds",
+      "n": 1,
+      "mean": 0.5331821779998336,
+      "sample_sd": null
+    },
+    {
+      "method": "ce",
+      "partition": "validation",
+      "metric": "validation_seconds",
+      "n": 1,
+      "mean": 108.21456398900096,
+      "sample_sd": null
+    },
+    {
+      "method": "ce",
+      "partition": "validation",
+      "metric": "preparation_and_training_seconds",
+      "n": 1,
+      "mean": 1367.8780433419988,
+      "sample_sd": null
+    },
+    {
+      "method": "ce",
+      "partition": "validation",
+      "metric": "optimizer_updates",
+      "n": 1,
+      "mean": 13800.0,
+      "sample_sd": null
+    },
+    {
+      "method": "ce",
+      "partition": "validation",
+      "metric": "samples_processed",
+      "n": 1,
+      "mean": 1743200.0,
+      "sample_sd": null
+    },
+    {
+      "method": "ce",
+      "partition": "validation",
+      "metric": "adjustment_seconds",
+      "n": 0,
+      "mean": null,
+      "sample_sd": null
+    },
+    {
+      "method": "ce",
+      "partition": "validation",
+      "metric": "fit_evaluation_seconds",
+      "n": 1,
+      "mean": 22.413127089999932,
+      "sample_sd": null
+    },
+    {
+      "method": "la",
+      "partition": "validation",
+      "metric": "balanced_accuracy",
+      "n": 1,
+      "mean": 0.3935475856694592,
+      "sample_sd": null
+    },
+    {
+      "method": "la",
+      "partition": "validation",
+      "metric": "tail_recall",
+      "n": 1,
+      "mean": 0.22474747474747472,
+      "sample_sd": null
+    },
+    {
+      "method": "la",
+      "partition": "validation",
+      "metric": "accuracy",
+      "n": 1,
+      "mean": 0.5743782261848898,
+      "sample_sd": null
+    },
+    {
+      "method": "la",
+      "partition": "validation",
+      "metric": "head_recall",
+      "n": 1,
+      "mean": 0.6039295823925258,
+      "sample_sd": null
+    },
+    {
+      "method": "la",
+      "partition": "validation",
+      "metric": "medium_recall",
+      "n": 1,
+      "mean": 0.35318869650958523,
+      "sample_sd": null
+    },
+    {
+      "method": "la",
+      "partition": "validation",
+      "metric": "macro_f1",
+      "n": 1,
+      "mean": 0.37146360801965606,
+      "sample_sd": null
+    },
+    {
+      "method": "la",
+      "partition": "validation",
+      "metric": "tail_precision",
+      "n": 1,
+      "mean": 0.08961257597621233,
+      "sample_sd": null
+    },
+    {
+      "method": "la",
+      "partition": "validation",
+      "metric": "top5_accuracy",
+      "n": 1,
+      "mean": 0.7846081651806663,
+      "sample_sd": null
+    },
+    {
+      "method": "la",
+      "partition": "validation",
+      "metric": "cross_entropy",
+      "n": 1,
+      "mean": 2.2336225895014534,
+      "sample_sd": null
+    },
+    {
+      "method": "la",
+      "partition": "validation",
+      "metric": "training_seconds",
+      "n": 0,
+      "mean": null,
+      "sample_sd": null
+    },
+    {
+      "method": "la",
+      "partition": "validation",
+      "metric": "preparation_seconds",
+      "n": 0,
+      "mean": null,
+      "sample_sd": null
+    },
+    {
+      "method": "la",
+      "partition": "validation",
+      "metric": "peak_gpu_bytes",
+      "n": 0,
+      "mean": null,
+      "sample_sd": null
+    },
+    {
+      "method": "la",
+      "partition": "validation",
+      "metric": "trainable_parameters",
+      "n": 0,
+      "mean": null,
+      "sample_sd": null
+    },
+    {
+      "method": "la",
+      "partition": "validation",
+      "metric": "inference_seconds",
+      "n": 0,
+      "mean": null,
+      "sample_sd": null
+    },
+    {
+      "method": "la",
+      "partition": "validation",
+      "metric": "validation_seconds",
+      "n": 0,
+      "mean": null,
+      "sample_sd": null
+    },
+    {
+      "method": "la",
+      "partition": "validation",
+      "metric": "preparation_and_training_seconds",
+      "n": 0,
+      "mean": null,
+      "sample_sd": null
+    },
+    {
+      "method": "la",
+      "partition": "validation",
+      "metric": "optimizer_updates",
+      "n": 0,
+      "mean": null,
+      "sample_sd": null
+    },
+    {
+      "method": "la",
+      "partition": "validation",
+      "metric": "samples_processed",
+      "n": 0,
+      "mean": null,
+      "sample_sd": null
+    },
+    {
+      "method": "la",
+      "partition": "validation",
+      "metric": "adjustment_seconds",
+      "n": 1,
+      "mean": 0.00045980999993844307,
+      "sample_sd": null
+    },
+    {
+      "method": "la",
+      "partition": "validation",
+      "metric": "fit_evaluation_seconds",
+      "n": 0,
+      "mean": null,
+      "sample_sd": null
+    },
+    {
+      "method": "ros",
+      "partition": "validation",
+      "metric": "balanced_accuracy",
+      "n": 1,
+      "mean": 0.30609950837857813,
+      "sample_sd": null
+    },
+    {
+      "method": "ros",
+      "partition": "validation",
+      "metric": "tail_recall",
+      "n": 1,
+      "mean": 0.0808080808080808,
+      "sample_sd": null
+    },
+    {
+      "method": "ros",
+      "partition": "validation",
+      "metric": "accuracy",
+      "n": 1,
+      "mean": 0.5340215861098077,
+      "sample_sd": null
+    },
+    {
+      "method": "ros",
+      "partition": "validation",
+      "metric": "head_recall",
+      "n": 1,
+      "mean": 0.5724762099575829,
+      "sample_sd": null
+    },
+    {
+      "method": "ros",
+      "partition": "validation",
+      "metric": "medium_recall",
+      "n": 1,
+      "mean": 0.26622262478208575,
+      "sample_sd": null
+    },
+    {
+      "method": "ros",
+      "partition": "validation",
+      "metric": "macro_f1",
+      "n": 1,
+      "mean": 0.3134481842915866,
+      "sample_sd": null
+    },
+    {
+      "method": "ros",
+      "partition": "validation",
+      "metric": "tail_precision",
+      "n": 1,
+      "mean": 0.11544011544011544,
+      "sample_sd": null
+    },
+    {
+      "method": "ros",
+      "partition": "validation",
+      "metric": "top5_accuracy",
+      "n": 1,
+      "mean": 0.7958704833411544,
+      "sample_sd": null
+    },
+    {
+      "method": "ros",
+      "partition": "validation",
+      "metric": "cross_entropy",
+      "n": 1,
+      "mean": 2.4329500565445223,
+      "sample_sd": null
+    },
+    {
+      "method": "ros",
+      "partition": "validation",
+      "metric": "training_seconds",
+      "n": 1,
+      "mean": 1358.5508529310014,
+      "sample_sd": null
+    },
+    {
+      "method": "ros",
+      "partition": "validation",
+      "metric": "preparation_seconds",
+      "n": 1,
+      "mean": 0.00014855400013402686,
+      "sample_sd": null
+    },
+    {
+      "method": "ros",
+      "partition": "validation",
+      "metric": "peak_gpu_bytes",
+      "n": 1,
+      "mean": 373487616.0,
+      "sample_sd": null
+    },
+    {
+      "method": "ros",
+      "partition": "validation",
+      "metric": "trainable_parameters",
+      "n": 1,
+      "mean": 470004.0,
+      "sample_sd": null
+    },
+    {
+      "method": "ros",
+      "partition": "validation",
+      "metric": "inference_seconds",
+      "n": 1,
+      "mean": 0.5153768929999387,
+      "sample_sd": null
+    },
+    {
+      "method": "ros",
+      "partition": "validation",
+      "metric": "validation_seconds",
+      "n": 1,
+      "mean": 106.8663211249991,
+      "sample_sd": null
+    },
+    {
+      "method": "ros",
+      "partition": "validation",
+      "metric": "preparation_and_training_seconds",
+      "n": 1,
+      "mean": 1358.5510014850015,
+      "sample_sd": null
+    },
+    {
+      "method": "ros",
+      "partition": "validation",
+      "metric": "optimizer_updates",
+      "n": 1,
+      "mean": 13800.0,
+      "sample_sd": null
+    },
+    {
+      "method": "ros",
+      "partition": "validation",
+      "metric": "samples_processed",
+      "n": 1,
+      "mean": 1743200.0,
+      "sample_sd": null
+    },
+    {
+      "method": "ros",
+      "partition": "validation",
+      "metric": "adjustment_seconds",
+      "n": 0,
+      "mean": null,
+      "sample_sd": null
+    },
+    {
+      "method": "ros",
+      "partition": "validation",
+      "metric": "fit_evaluation_seconds",
+      "n": 1,
+      "mean": 22.24774383500062,
+      "sample_sd": null
+    },
+    {
+      "method": "wce",
+      "partition": "validation",
+      "metric": "balanced_accuracy",
+      "n": 1,
+      "mean": 0.26023608363203155,
+      "sample_sd": null
+    },
+    {
+      "method": "wce",
+      "partition": "validation",
+      "metric": "tail_recall",
+      "n": 1,
+      "mean": 0.047979797979797977,
+      "sample_sd": null
+    },
+    {
+      "method": "wce",
+      "partition": "validation",
+      "metric": "accuracy",
+      "n": 1,
+      "mean": 0.4617550445800094,
+      "sample_sd": null
+    },
+    {
+      "method": "wce",
+      "partition": "validation",
+      "metric": "head_recall",
+      "n": 1,
+      "mean": 0.5039826974824742,
+      "sample_sd": null
+    },
+    {
+      "method": "wce",
+      "partition": "validation",
+      "metric": "medium_recall",
+      "n": 1,
+      "mean": 0.22967194155729942,
+      "sample_sd": null
+    },
+    {
+      "method": "wce",
+      "partition": "validation",
+      "metric": "macro_f1",
+      "n": 1,
+      "mean": 0.2625243281366275,
+      "sample_sd": null
+    },
+    {
+      "method": "wce",
+      "partition": "validation",
+      "metric": "tail_precision",
+      "n": 1,
+      "mean": 0.09343434343434343,
+      "sample_sd": null
+    },
+    {
+      "method": "wce",
+      "partition": "validation",
+      "metric": "top5_accuracy",
+      "n": 1,
+      "mean": 0.7456593148756452,
+      "sample_sd": null
+    },
+    {
+      "method": "wce",
+      "partition": "validation",
+      "metric": "cross_entropy",
+      "n": 1,
+      "mean": 2.6653237840766013,
+      "sample_sd": null
+    },
+    {
+      "method": "wce",
+      "partition": "validation",
+      "metric": "training_seconds",
+      "n": 1,
+      "mean": 1349.1848986590035,
+      "sample_sd": null
+    },
+    {
+      "method": "wce",
+      "partition": "validation",
+      "metric": "preparation_seconds",
+      "n": 1,
+      "mean": 0.0551617329997498,
+      "sample_sd": null
+    },
+    {
+      "method": "wce",
+      "partition": "validation",
+      "metric": "peak_gpu_bytes",
+      "n": 1,
+      "mean": 373488128.0,
+      "sample_sd": null
+    },
+    {
+      "method": "wce",
+      "partition": "validation",
+      "metric": "trainable_parameters",
+      "n": 1,
+      "mean": 470004.0,
+      "sample_sd": null
+    },
+    {
+      "method": "wce",
+      "partition": "validation",
+      "metric": "inference_seconds",
+      "n": 1,
+      "mean": 0.5337517819998538,
+      "sample_sd": null
+    },
+    {
+      "method": "wce",
+      "partition": "validation",
+      "metric": "validation_seconds",
+      "n": 1,
+      "mean": 105.77561250401277,
+      "sample_sd": null
+    },
+    {
+      "method": "wce",
+      "partition": "validation",
+      "metric": "preparation_and_training_seconds",
+      "n": 1,
+      "mean": 1349.2400603920032,
+      "sample_sd": null
+    },
+    {
+      "method": "wce",
+      "partition": "validation",
+      "metric": "optimizer_updates",
+      "n": 1,
+      "mean": 13800.0,
+      "sample_sd": null
+    },
+    {
+      "method": "wce",
+      "partition": "validation",
+      "metric": "samples_processed",
+      "n": 1,
+      "mean": 1743200.0,
+      "sample_sd": null
+    },
+    {
+      "method": "wce",
+      "partition": "validation",
+      "metric": "adjustment_seconds",
+      "n": 0,
+      "mean": null,
+      "sample_sd": null
+    },
+    {
+      "method": "wce",
+      "partition": "validation",
+      "metric": "fit_evaluation_seconds",
+      "n": 1,
+      "mean": 21.72195077700053,
+      "sample_sd": null
+    }
+  ],
   "joint": [],
   "paired": [],
   "runs": [
@@ -128,6 +930,32 @@
       "samples_processed": 1743200,
       "adjustment_seconds": null,
       "fit_evaluation_seconds": 21.72195077700053
+    },
+    {
+      "method": "bs",
+      "seed": 0,
+      "partition": "validation",
+      "failure": null,
+      "balanced_accuracy": 0.4040572147325354,
+      "tail_recall": 0.20959595959595959,
+      "accuracy": 0.5748474894415767,
+      "head_recall": 0.6029149065491928,
+      "medium_recall": 0.3997900850136326,
+      "macro_f1": 0.38348533319041833,
+      "tail_precision": 0.08854016354016353,
+      "top5_accuracy": 0.7902393242609104,
+      "cross_entropy": 2.200599586546421,
+      "training_seconds": 1349.5740287200015,
+      "preparation_seconds": 0.04138032999981078,
+      "peak_gpu_bytes": 373488128,
+      "trainable_parameters": 470004,
+      "inference_seconds": 0.5146959109997624,
+      "validation_seconds": 106.35896061400035,
+      "preparation_and_training_seconds": 1349.6154090500013,
+      "optimizer_updates": 13800,
+      "samples_processed": 1743200,
+      "adjustment_seconds": null,
+      "fit_evaluation_seconds": 22.13231382200047
     }
   ]
 }
