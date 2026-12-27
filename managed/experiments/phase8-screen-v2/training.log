@@ -8,3 +8,4 @@ ce seed0 validation | resuming after epoch 10
 ce seed0 validation | epoch 20/50 loss 1.9197 train 48.72% val 41.67% BA 20.00% Tail 0.00% ETA 232s
 ce seed0 validation | epoch 30/50 loss 1.3705 train 61.54% val 48.05% BA 24.08% Tail 3.03% ETA 155s
 ce seed0 validation | epoch 40/50 loss 0.7974 train 77.36% val 53.03% BA 28.43% Tail 4.55% ETA 78s
+ce seed0 validation | epoch 50/50 loss 0.5636 train 84.32% val 56.08% BA 30.46% Tail 5.30% ETA 0s
