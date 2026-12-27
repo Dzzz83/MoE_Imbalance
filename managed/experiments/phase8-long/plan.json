@@ -1,0 +1,46 @@
+{
+  "dataset": "cifar100",
+  "stage": "custom",
+  "budget": "custom-200",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "partitions": [
+    "validation"
+  ],
+  "methods": [
+    "ce",
+    "la",
+    "ros",
+    "wce",
+    "bs"
+  ],
+  "variants": {
+    "ce": "ce",
+    "la": "la",
+    "ros": "ros",
+    "wce": "wce",
+    "bs": "bs"
+  },
+  "recipe": {
+    "model": "resnet32",
+    "augmentation": "weak",
+    "optimizer": "sgd",
+    "schedule": "linear_5pct_max5epochs_cosine",
+    "batch_size": 128,
+    "learning_rate": 0.1,
+    "momentum": 0.9,
+    "weight_decay": 0.0005
+  },
+  "epochs": 200,
+  "workers": 0,
+  "strict": false,
+  "code": "8a02f60dfca064dffdbeae6667ba518c611a67000becd127e3c4bc132dce5018",
+  "source_hashes": {
+    "train": "388cb595055ed1d9592fe3194bdc2f0ae41cd587edd8146b64d75da987cb6696",
+    "validation": "4eb01a1c921d60df5c41b92db1b7bcde24eed95226e9feb4d6903cc2533c551a"
+  },
+  "revision": "e6395441b2343e25b14bd24253694bb9031fcc0d"
+}
