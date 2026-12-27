@@ -125,8 +125,6 @@ def test_training_parity(small_fit):
         assert a["sampling"]["draws"] == b["sampling"]["draws"]
         assert b["fit_evaluation_seconds"] >= 0
     assert monitored[-1]["cumulative_sampling"]["repeats"] == plain[0]["sampling"]["draws"]
-    print("Paired CPU training seconds", [sum(r["training_seconds"] for r in rows)
-                                          for rows in (plain, monitored)])
 
 
 def test_report_and_probe(small_fit, monkeypatch):

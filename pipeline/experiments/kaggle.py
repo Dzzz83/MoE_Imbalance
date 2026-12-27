@@ -3,7 +3,9 @@
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
+import traceback
 
 from pipeline import prepare, run, score
 from pipeline.experiments import config, storage
@@ -25,6 +27,15 @@ def main(options):
     if options["publish"]:
         assets = Assets(options["repository"], token, storage.revision())
         remote = Publisher(options["results"], assets, options["keep"])
+    if options.get("benchmark"):
+        if plan["stage"] != "screening" or plan["dataset"] != "cifar100":
+            raise ValueError("Benchmark requires CIFAR-100 screening")
+        out = storage.experiment_dir(root / "managed", options["name"])
+        out.mkdir(parents=True, exist_ok=True)
+        if not (out / "benchmark.json").exists():
+            result = subprocess.check_output(
+                [sys.executable, "-m", "scripts.benchmark_diagnostics", "--root", str(root / "data")])
+            storage.save_once(out / "benchmark.json", json.loads(result))
     if options["score_final"]:
         if options["methods"] or options["seeds"] or plan["stage"] != "final":
             raise ValueError("Score a complete final experiment without filters")
@@ -39,8 +50,16 @@ def main(options):
     for flag in ("methods", "seeds"):
         if options[flag]:
             args += ["--" + flag, *map(str, options[flag])]
-    run.main(args, remote=remote)
+    run.main(args, remote=remote, pause_ce=options.get("pause_ce", False), log_progress=True)
 
 
 if __name__ == "__main__":
-    main(json.loads(sys.argv[1]))
+    options = json.loads(sys.argv[1])
+    try:
+        main(options)
+    except Exception:
+        # Never expose credentials, raw child output or private paths in Git.
+        out = storage.experiment_dir(Path("/kaggle/working/managed"), options["name"])
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "error.log").write_text(traceback.format_exc())
+        sys.exit(1)

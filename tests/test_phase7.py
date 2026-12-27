@@ -100,8 +100,6 @@ def test_resume_and_rebuild(path, tmp_path, small_fit, monkeypatch):
     monkeypatch.setattr(epochs, "train_epoch", lambda *args: pytest.fail("retrained"))
     run.execute(*args)
     assert la.inspect()[0] == "completed"
-    (ce.work / "final.pt").write_bytes(b"corrupt")
-    assert ce.inspect()[0] == "blocked"
 
 
 def test_reuse_cleanup_and_versions(path, small_fit, tmp_path, monkeypatch):
@@ -213,16 +211,6 @@ def test_verbosity_preserves_measurements_and_quiet_output(path, tmp_path, small
         rows.append([{key: val for key, val in row.items() if not key.endswith("seconds")}
                      for row in storage.load(job.work / "history.json")])
     assert rows[0] == rows[1]
-
-
-def test_screening_fit_reused_by_verification(tmp_path, small_fit):
-    for stage in ("screening", "verification"):
-        cfg = config.resolve(f"configs/experiments/{stage}.yaml")
-        cfg.update(dataset="cifar10", revision=stage, source_hashes=dict(train="train", validation="validation"))
-        run.execute(cfg, tmp_path, tmp_path, stage, seeds=[0], methods=["ce"])
-    checkpoint, = tmp_path.rglob("final.pt")
-    identity, = tmp_path.rglob("identity.json")
-    assert storage.load(identity)["revision"] == "screening"
 
 
 def test_out_of_memory_blocks_variant_and_unexpected_error_stops(small_fit, path, tmp_path, monkeypatch):

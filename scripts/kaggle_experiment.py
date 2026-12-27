@@ -40,7 +40,8 @@ def checkout(repo, workspace, label, env):
     return source, results
 
 
-def launch(repository, experiment, *, name=None, methods=(), seeds=(), keep=(), publish=True, score_final=False):
+def launch(repository, experiment, *, name=None, methods=(), seeds=(), keep=(), publish=True,
+           score_final=False, pause_ce=False, benchmark=False):
     from kaggle_secrets import UserSecretsClient
 
     if not re.fullmatch(r"[\w.-]+/[\w.-]+", repository) or not re.fullmatch(r"[\w-]+", experiment):
@@ -54,8 +55,10 @@ def launch(repository, experiment, *, name=None, methods=(), seeds=(), keep=(), 
     with TemporaryDirectory() as tmp:
         source, results = checkout(f"https://github.com/{repository}.git", Path(tmp), label, env)
         subprocess.run([sys.executable, "-m", "pip", "install", "-q", "PyYAML>=6", "requests>=2.31"],
-                       check=True)
+                       check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         options = dict(repository=repository, experiment=experiment, name=label, methods=methods,
-                       seeds=seeds, keep=keep, publish=publish, score_final=score_final, results=str(results))
+                       seeds=seeds, keep=keep, publish=publish, score_final=score_final,
+                       pause_ce=pause_ce, benchmark=benchmark, results=str(results))
         subprocess.run([sys.executable, "-m", "pipeline.experiments.kaggle", json.dumps(options)],
-                       cwd=source, env=dict(env, EXPERIMENT_TOKEN=token), check=True)
+                       cwd=source, env=dict(env, EXPERIMENT_TOKEN=token), check=True,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

@@ -2,25 +2,27 @@
 
 ## Resume here
 
-**Phase 8 — Discuss validation before running any experiments.**
-Start with the scope of a small Kaggle end-to-end check. Read the
-[checkpoint](PLAN.md#current-checkpoint), [training protocol](PLAN.md#training-protocol)
-and [managed runner instructions](../README.md#run-a-matched-experiment).
-Discuss one question at a time, record agreements and write a detailed
-plan before implementing. Keep research method design for Phase 9.
+**Phase 8 — Live validation pending.**
+Review the [evidence](research/phase8-validation.md), then follow the
+[first Kaggle screening sequence](../README.md#validate-the-screening-workflow)
+and [acceptance criteria](PLAN.md#current-checkpoint). The local checks are complete.
+Live GPU training and results publication remain unverified.
 
-The [Kaggle launcher](../scripts/kaggle_experiment.py) fetches source
-from GitHub. The redesign must be committed and published before live
-use. No repository push, live Kaggle job or GitHub release has been made
-as part of this implementation. Use a new experiment name for updated
-code. The same name pins the initial source. Completed results publish
-incrementally. Interrupted checkpoints stay local.
+Start with CE only on CIFAR-100-LT, seed 0. Use the optional diagnostic
+benchmark and controlled pause after epoch 5. Resume in the same session
+and verify published CE reuse in a fresh one. Progress is in training.log
+on the results branch. Review local timing records before ending a session.
+
+Keep 50 epochs exploratory. Compare matched budgets with seed 0 first,
+adding seeds 1 and 2 if unclear. Promote promising and uncertain methods
+even if early scores are weak. Record evidence before moving to Phase 9.
 
 ## Current state
 
-On `master` at `49c4650`, the working tree contains uncommitted redesign
-work. Preserve tracked changes and untracked YAML, launcher, pipeline
-and test files. A checkout of HEAD alone lacks these changes. Check `git status --short`.
+The [Kaggle launcher](../scripts/kaggle_experiment.py)
+fetches source from GitHub. Use a new experiment name for updated code.
+The same name pins the initial source. Completed results publish
+incrementally. Interrupted checkpoints stay local.
 
 The [baseline workflow](../README.md#compare-the-five-fundamental-baselines)
 uses four independent fits per seed and partition. Derive LA from the
@@ -29,9 +31,10 @@ candidate with the strongest baseline mean per metric on common seeds. See the
 [architecture map](ARCHITECTURE.md) to distinguish this path from the
 historical CLI.
 
-All 30 Phase 7 tests passed. The full CPU suite had 481 passes and one
-pre-existing failure. The paused Stage B source check rejects the Phase 3 model
-file because its digest differs from the archived version.
+All 103 tests in the redesigned suite passed after cleanup, including
+both multi-worker cases with normal CPU scheduling. Historical study
+tests remain in Git history. See [local checks](research/phase8-validation.md#local-test-evidence)
+if the intermittent PyTorch clock assertion returns.
 
 ## Preserve
 
@@ -43,7 +46,7 @@ file because its digest differs from the archived version.
   initial state consistent across methods. Match optimizer updates
   across samplers. Keep held-out rows and official test data
   outside fitting. The older OT study remains paused.
-- Focused CPU checks used artificial data. Real-data training,
+- CPU checks used both synthetic and real development data. Full training,
   GPU performance and Kaggle execution remain unverified. Full training
   belongs on Kaggle.
 - Keep [diagnostic reports](../README.md#diagnose-a-training-run) concise.

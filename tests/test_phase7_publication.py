@@ -153,3 +153,48 @@ def test_asset_api_uses_auth_and_skips_existing_upload(monkeypatch, tmp_path):
     assert record["id"] == 4
     with pytest.raises(ValueError, match="checksum"):
         assets.download(record, tmp_path / "copy")
+
+
+def test_progress_pause_retry_and_resume(repo, tmp_path, small_fit, monkeypatch):
+    import torch
+
+    src, results = session(repo, tmp_path / "checkout", "check")
+    plan = config.resolve("configs/experiments/screening.yaml")
+    plan.update(dataset="cifar10", epochs=10, revision=storage.revision(src),
+                source_hashes=dict(train="train", validation="validation"))
+    remote = publication.Publisher(results, LocalAssets())
+    root = tmp_path / "run"
+    args = plan, tmp_path, root, "check"
+    pushes = []
+    original = publication.push
+
+    def observe(folder, paths):
+        if len(paths) == 1 and paths[0].name == "training.log":
+            pushes.append(paths[0].read_text().splitlines()[-1])
+            if len(pushes) == 1:
+                raise publication.TransientError()
+        original(folder, paths)
+
+    monkeypatch.setattr(publication, "push", observe)
+    monkeypatch.setattr(publication.time, "sleep", lambda _: None)
+    key = "ce", 0, "validation"
+    paused = run.execute(*args, methods=["ce"], remote=remote, pause_ce=True)
+    assert paused[key] == ("interrupted", "epoch 5")
+    assert not list(results.rglob("published.json")) and not remote.assets.data
+    path = "results:managed/experiments/check/training.log"
+    first = git(repo, "show", path)
+    assert first.count("epoch 1/") == 1 and first.endswith("paused")
+    _, checkout2 = session(repo, tmp_path / "resume", "check")
+    run.execute(*args, methods=["ce"], remote=publication.Publisher(checkout2, remote.assets))
+    log = git(repo, "show", path)
+    assert log.startswith(first) and "resuming after epoch 5" in log
+    assert [line.split("epoch ")[1].split("/")[0] for line in pushes] == ["1", "1", "3", "5", "10"]
+    job = storage.jobs(root, plan)[key]
+    assert [row["epoch"] for row in storage.load(job.work / "history.json")] == list(range(1, 11))
+    assert len((job.work / "timings.jsonl").read_text().splitlines()) == 11
+    control = tmp_path / "control"
+    run.execute(plan, tmp_path, control, "control", methods=["ce"])
+    def weights(root):
+        path = storage.jobs(root, plan)[key].work / "final.pt"
+        return torch.load(path, weights_only=True)["model_state_dict"]
+    torch.testing.assert_close(weights(root), weights(control), rtol=0, atol=0)

@@ -45,6 +45,16 @@ def test_metrics_and_ties(k):
         compute_metrics(logits, labels, counts)
 
 
+def test_imbalanced_validation_weights_classes_equally():
+    # Three of four examples in the first Tail class are misclassified.
+    labels = np.array([*range(10), 7, 7, 7])
+    logits = np.eye(10)[[*range(10), 0, 0, 0]]
+    scores = compute_metrics(logits, labels, np.arange(30, 0, -3))
+    assert scores["accuracy"] == pytest.approx(10 / 13)
+    assert scores["balanced_accuracy"] == pytest.approx((9 + 0.25) / 10)
+    assert scores["tail_recall"] == pytest.approx((2 + 0.25) / 3)
+
+
 def test_predict_preserves_mixed_modes_and_partial_batch():
     dataset = TensorDataset(torch.randn(11, 10), torch.arange(11) % 10)
     dataset.labels = dataset.tensors[1].numpy()

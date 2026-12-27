@@ -12,22 +12,26 @@ import torch
 from pipeline import prepare
 from pipeline.evaluation.adjust import derive_la
 from pipeline.experiments import config, storage, summary
+from pipeline.experiments.progress import Paused, TrainingLog
 from pipeline.runtime import atomic_write_json, file_sha256, resolve_device
 from pipeline.training import experiment, recovery
 
 
-def train(job, folder, device, resume, verbosity):
+def train(job, folder, device, resume, verbosity, log=None):
     s = job.settings
     start = monotonic()
 
     def progress(row):
         nonlocal first
-        if verbosity == "quiet" or (verbosity != "verbose" and not sys.stdout.isatty()):
-            return
         epoch = row["epoch"]
         if first is None:
             first = epoch - 1
         remaining = (monotonic() - start) * (s["epochs"] - epoch) / (epoch - first)
+        if log:
+            log.epoch(job, row, remaining)
+            return
+        if verbosity == "quiet" or (verbosity != "verbose" and not sys.stdout.isatty()):
+            return
         print(f"\r{job.label} {epoch}/{s['epochs']} loss {row['loss']:.4f} ETA {remaining:.0f}s",
               end="\n" if verbosity == "verbose" else "\r", flush=True)
 
@@ -38,7 +42,7 @@ def train(job, folder, device, resume, verbosity):
                    progress=progress)
 
 
-def process(job, ce, state, folder, device, verbosity, revision, frozen=None):
+def process(job, ce, state, folder, device, verbosity, revision, frozen=None, log=None):
     if state in ("completed", "blocked", "failed", "pruned"):
         return
     if not (job.folder / "identity.json").exists():
@@ -54,7 +58,7 @@ def process(job, ce, state, folder, device, verbosity, revision, frozen=None):
         experiment.evaluate_test(frozen.work, job.folder / "reports", folder, settings, device)
         return
     try:
-        train(job, folder, device, state != "pending", verbosity)
+        train(job, folder, device, state != "pending", verbosity, log)
         return
     except FloatingPointError as exc:
         reason = str(exc)
@@ -81,17 +85,26 @@ def record(out, job, status, elapsed, previous):
 
 
 def execute(plan, folder, output, label, *, device="cpu", methods=None, seeds=None,
-            verbosity="normal", remote=None, frozen=None):
+            verbosity="normal", remote=None, frozen=None, pause_ce=False, log_progress=False):
     selected = config.expand(plan, methods, seeds)
     if ("test" in plan["partitions"]) != bool(frozen):
         raise ValueError("Official test requires explicit frozen checkpoints")
+    if pause_ce and (plan["stage"] != "screening" or selected != [("ce", 0, "validation")]):
+        raise ValueError("Pause requires screening with only CE selected")
     device = resolve_device(device)
     out = storage.experiment_dir(output, label)
     tasks = storage.jobs(output, plan)
     storage.save_once(out / "plan.json", plan)
     if remote:
         remote.start(label, plan, tasks, out)
+    log = TrainingLog(out, remote, pause_ce) if remote or log_progress or pause_ce else None
     statuses = {key: job.inspect() for key, job in tasks.items()}
+    for key, (state, reason) in statuses.items():
+        if state == "blocked":
+            if log:
+                log.write(tasks[key], "error: invalid stored run")
+                log.flush()
+            raise recovery.InvalidCheckpoint(f"{tasks[key].label}: {reason}")
     if any(status[0] == "pruned" for status in statuses.values()):
         raise ValueError("This experiment was pruned. Its retained summary is read-only.")
     failed = {key[0] for key, status in statuses.items() if status[0] == "failed"}
@@ -108,23 +121,40 @@ def execute(plan, folder, output, label, *, device="cpu", methods=None, seeds=No
         if method in failed and state in ("pending", "interrupted"):
             statuses[key] = ("blocked", "variant failed")
         if statuses[key][0] == "blocked":
+            if log:
+                log.write(job, "blocked: " + statuses[key][1])
+                log.flush()
             record(out, job, statuses[key], 0, state)
             continue
+        if log and state == "pending" and not ce and not frozen:
+            log.write(job, "starting")
         if state in ("interrupted", "report"):
+            if log:
+                log.write(job, f"resuming after {detail}")
+                if detail == "before first epoch":
+                    log.write(job, "warning: no saved epoch, starting from the beginning")
             print(f"{job.label} | resuming {detail}")
         print(f"[{index}/{len(selected)}] ", end="", flush=True)
         start = monotonic()
         try:
             source = frozen[method, seed, "full"] if frozen and not ce else None
-            process(job, ce, state, folder, device, verbosity, plan["revision"], source)
-        except recovery.InvalidCheckpoint as exc:
-            statuses[key] = ("blocked", str(exc))
+            process(job, ce, state, folder, device, verbosity, plan["revision"], source, log)
+            status = job.inspect() if state not in ("completed", "failed") else statuses[key]
+            if status[0] == "blocked":
+                raise recovery.InvalidCheckpoint(status[1])
+            statuses[key] = status
+        except Paused:
+            statuses[key] = job.inspect()
             record(out, job, statuses[key], monotonic() - start, state)
-            continue
+            return statuses
         except Exception as exc:
             record(out, job, ("error", str(exc)), monotonic() - start, state)
+            if log and not log.delivery_failed:
+                log.write(job, f"error: {type(exc).__name__}")
+                log.flush()
             raise
-        status = statuses[key] = job.inspect() if state not in ("completed", "failed") else statuses[key]
+        if log and state != status[0]:
+            log.write(job, status[0] + (f" {status[1]}" if status[0] == "failed" else ""))
         record(out, job, status, monotonic() - start, state)
         if status[0] == "failed":
             failed.add(method)
@@ -148,7 +178,7 @@ def execute(plan, folder, output, label, *, device="cpu", methods=None, seeds=No
     return statuses
 
 
-def main(argv=None, remote=None):
+def main(argv=None, remote=None, *, pause_ce=False, log_progress=False):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("config", type=Path)
     parser.add_argument("--name")
@@ -172,7 +202,7 @@ def main(argv=None, remote=None):
     verbosity = "quiet" if args.quiet else "verbose" if args.verbose else "normal"
     return execute(plan, folder, args.output, args.name or args.config.stem,
                    device=args.device, methods=args.methods, seeds=args.seeds,
-                   verbosity=verbosity, remote=remote)
+                   verbosity=verbosity, remote=remote, pause_ce=pause_ce, log_progress=log_progress)
 
 
 if __name__ == "__main__":

@@ -10,6 +10,7 @@ import torch
 
 from pipeline import prepare
 from pipeline.evaluation.runs import FOLDS, save_run
+from pipeline.experiments.progress import timed
 from pipeline.model import create_experiment_model
 from pipeline.runtime import atomic_write_json, resolve_device, seed_everything
 from pipeline.training import baselines, diagnostics, epochs, recovery
@@ -117,7 +118,8 @@ def fit(work, root, train, held, config, device, resume, progress=None):
                                               torch.cuda.max_memory_allocated(device))
             state["epoch"] = epoch
             state["history"].append(row)
-            recovery.save_epoch(latest, model, optimizer, streams, device, state)
+            with timed(work, "checkpoint"):
+                recovery.save_epoch(latest, model, optimizer, streams, device, state)
             if progress is not None:
                 progress(row)
             else:
@@ -133,7 +135,8 @@ def fit(work, root, train, held, config, device, resume, progress=None):
     atomic_write_json(work / "classifier.json", state["classifier"])
     atomic_write_json(work / "history.json", state["history"])
     atomic_write_json(work / "costs.json", costs(state))
-    recovery.save_epoch(work / "final.pt", model, optimizer, streams, device, state)
+    with timed(work, "checkpoint"):
+        recovery.save_epoch(work / "final.pt", model, optimizer, streams, device, state)
     if held is not None:
         report(root, held, state, state["logits"].numpy())
     return work / "final.pt"

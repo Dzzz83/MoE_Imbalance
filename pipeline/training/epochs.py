@@ -93,6 +93,8 @@ def train_epoch(model, optimizer, loader, device, epoch, config, loss_fn=None, t
             group["lr"] = rate
         optimizer.zero_grad(set_to_none=True)
         logits = model(images)
+        if not torch.isfinite(logits).all():
+            raise diagnostics.NumericalFailure("training logits", epoch, step)
         loss = loss_fn(logits, targets)
         if not torch.isfinite(loss):
             raise diagnostics.NumericalFailure("training loss", epoch, step)

@@ -84,6 +84,19 @@ stores small records in Git and selected binaries as release assets.
 A pending publication blocks subsequent work. Local recovery files remain
 session-specific. See [the workflow](../README.md#run-a-matched-experiment).
 
+[Training progress](../pipeline/experiments/progress.py) runs after each
+local recovery checkpoint. It controls sparse log pushes and the optional
+CE pause. Only publication of completed records enables reuse after
+losing the local session. The [real-data checker](../scripts/check_cifar.py)
+and [diagnostic benchmark](../scripts/benchmark_diagnostics.py) run
+outside the managed fits. The [budget comparison](../scripts/compare_budgets.py)
+reads matched experiment plans and summaries without loading models.
+
+The [CLI smoke test](../tests/test_pipeline.py) exercises the screening and
+verification recipes with [synthetic inputs](../tests/conftest.py).
+[Publication tests](../tests/test_phase7_publication.py) use temporary Git
+repositories and simulated release assets.
+
 ## Historical CIFAR-100 pipeline
 
 The remaining sections describe the original CLI and the
@@ -164,7 +177,3 @@ Source files participate in study identity. When moving shared code, check
 the runner's implementation manifest and any historical reference checks.
 Use the original source for interrupted studies. Stage C reuses verified
 completed fits and archives incomplete attempts before restarting them.
-
-[Experiment tests](../tests/experiments/) share synthetic audit inputs through
-[conftest.py](../tests/experiments/conftest.py). They exercise the study
-workflows without downloading CIFAR-100.

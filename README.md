@@ -16,6 +16,19 @@ original development results with
 `git fetch origin refs/tags/archive/2026-12-26/ablation-study-results`.
 The [results guide](results/README.md) describes the historical comparisons.
 
+### Test the redesigned workflow
+
+After installing the project, run `python -m pytest -q` from the repository
+root. The suite uses synthetic data and local Git repositories. For a
+quick check of training, checkpointing, evaluation and reuse, run
+
+```bash
+python -m pytest -q tests/test_pipeline.py::test_baseline_cli_checkpoint_and_evaluation
+```
+
+The [real-data and Kaggle checks](#validate-the-screening-workflow) run
+separately. Historical study tests remain available in Git history.
+
 ### Prepare the redesigned CIFAR datasets
 
 Install the project with Python 3.11+ and run from the repository root.
@@ -185,6 +198,76 @@ launcher. It retries transient failures three times and stops for denied
 access or a branch conflict. Avoid concurrent pushes. If local storage
 disappears, only published work can be recovered. A run that never reached
 GitHub may need to start over.
+
+#### Validate the screening workflow
+
+After [preparing both datasets](#prepare-the-redesigned-cifar-datasets),
+run `python scripts/check_cifar.py` locally. The checker uses original
+training inputs and prepared development partitions. It leaves no model
+artifacts. Use `--dataset cifar100` or `--dataset cifar10` for one dataset.
+
+Follow the [Kaggle setup](#launch-on-kaggle) above. Use fresh names on a
+single code revision. Run the following calls **separately**. First run
+the isolated GPU benchmark and the first five epochs of the actual
+50-epoch CE schedule.
+
+```python
+launch("OWNER/REPOSITORY", "screening", name="phase8-screen",
+       methods=["ce"], pause_ce=True, benchmark=True)
+```
+
+Check `managed/experiments/phase8-screen/training.log` on the results
+branch for epochs 1, 3 and 5 and the pause. Inspect `benchmark.json`
+for the median timings of four warmed runs per mode on identical cached
+batches. This measures routine diagnostics and excludes validation,
+checkpointing, loading and GitHub transfers. Continue in the **same
+session** with the same GPU and local files.
+
+```python
+launch("OWNER/REPOSITORY", "screening", name="phase8-screen", methods=["ce"])
+```
+
+Verify the resume message and CE history covering epochs 1–50 exactly
+once. Check the published CE report and asset references. After success,
+start a **fresh session**, load the launcher again and run
+
+```python
+launch("OWNER/REPOSITORY", "screening", name="phase8-screen")
+```
+
+Verify CE reuse, LA from restored CE predictions and sequential ROS,
+WCE and BS results. Kaggle suppresses routine output. Progress pushes
+occur after epochs 1, 3, 5 and every tenth epoch. The same log records
+completion and failures. A log alone cannot restore weights. On worker
+errors inspect local `/kaggle/working/managed/experiments/<name>/error.log`.
+Before leaving a session, review local `timings.jsonl` in the experiment
+directory for publication and in each fit directory for checkpoint writes.
+
+For the 200-epoch comparison, use a separate experiment on the same split.
+
+```python
+launch("OWNER/REPOSITORY", "custom", name="phase8-long", seeds=[0])
+```
+
+On a checkout of the results branch, use the two published experiment
+directories as inputs to the comparison script from the code checkout.
+
+```bash
+python scripts/compare_budgets.py ../results/managed/experiments/phase8-screen ../results/managed/experiments/phase8-long
+```
+
+If rankings shift substantially or results are unclear, run verification
+with all seeds to reuse CE and the other matching screening records, then
+extend the same long experiment. Compare `phase8-verify` with `phase8-long`
+and check that common seeds are 0, 1 and 2.
+
+```python
+launch("OWNER/REPOSITORY", "verification", name="phase8-verify")
+launch("OWNER/REPOSITORY", "custom", name="phase8-long", seeds=[1, 2])
+```
+
+Record findings in the [validation review](docs/research/phase8-validation.md).
+None of these calls score the official test set.
 
 ### Initialize the shared ResNet-32
 
@@ -575,9 +658,6 @@ identifies the next design decision and the working state.
 Existing CLI commands using `configs/<name>.json` still work from the repository
 root. Use the grouped paths for new commands. The original classifier paths
 are symlinks so the classifier source hash remains valid for resume.
-
-Run `python -m pytest` for the full suite or `python -m pytest tests/experiments`
-for the study checks. Neither requires a dataset download.
 
 ## Results
 

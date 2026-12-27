@@ -9,6 +9,7 @@ from tempfile import TemporaryDirectory
 import requests
 
 from pipeline.evaluation.compare import FUNDAMENTAL
+from pipeline.experiments.progress import timed
 from pipeline.experiments.storage import load, save_once
 from pipeline.runtime import atomic_write_json, file_sha256
 
@@ -145,7 +146,13 @@ class Publisher:
         self.output = self.checkout / "managed" / "experiments" / label
         path = self.output / "plan.json"
         save_once(path, plan)
-        retry(lambda: push(self.checkout, [path]))
+        paths = [path]
+        if (out / "benchmark.json").exists() and not (self.output / "benchmark.json").exists():
+            dest = self.output / "benchmark.json"
+            shutil.copyfile(out / "benchmark.json", dest)
+            paths.append(dest)
+        with timed(out, "plan"):
+            retry(lambda: push(self.checkout, paths))
         for job in tasks.values():
             source = self.checkout / "managed" / "runs" / job.key
             if (source / "published.json").exists():
@@ -158,6 +165,12 @@ class Publisher:
                 raise ValueError("Pending publication is missing valid local outputs")
             self.publish(label, job, out)
 
+    def publish_log(self, path):
+        dest = self.output / path.name
+        shutil.copyfile(path, dest)
+        with timed(path.parent, "progress"):
+            retry(lambda: push(self.checkout, [dest]))
+
     def publish(self, label, job, out):
         pending = out / "pending.json"
         summary = self.output / "summary.json"
@@ -165,7 +178,8 @@ class Publisher:
                 and summary.read_bytes() == (out / "summary.json").read_bytes()):
             return
         save_once(pending, {"key": job.key})
-        retry(lambda: self._publish(job, out))
+        with timed(out, f"publish {job.label}"):
+            retry(lambda: self._publish(job, out))
         self.published.add(job.key)
         pending.unlink()
 
@@ -206,4 +220,11 @@ class Publisher:
         dest = self.output / "summary.json"
         shutil.copyfile(out / "summary.json", dest)
         paths.append(dest)
+        log = out / "training.log"
+        if log.exists():
+            dest = self.output / log.name
+            if dest.exists() and not log.read_text().startswith(dest.read_text()):
+                raise ValueError("Refusing to overwrite newer training progress")
+            shutil.copyfile(log, dest)
+            paths.append(dest)
         push(self.checkout, paths)

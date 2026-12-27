@@ -83,8 +83,10 @@ def predict(model, dataset, device="cpu", batch_size=256):
         offset = 0
         for images, labels in DataLoader(dataset, batch_size=batch_size, shuffle=False):
             logits = model(images.to(device))
-            if logits.shape != (len(labels), len(dataset.retained_counts)) or not torch.isfinite(logits).all():
+            if logits.shape != (len(labels), len(dataset.retained_counts)):
                 raise ValueError("Invalid model logits")
+            if not torch.isfinite(logits).all():
+                raise FloatingPointError("Nonfinite evaluation logits")
             if not np.array_equal(labels.numpy(), dataset.labels[offset:offset + len(labels)]):
                 raise ValueError("Evaluation label order changed")
             outputs.append(logits.cpu().numpy())
