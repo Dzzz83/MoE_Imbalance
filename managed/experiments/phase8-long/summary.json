@@ -2,7 +2,6 @@
   "stage": "custom",
   "split": "validation",
   "missing": [
-    "bs seed1 validation",
     "ce seed2 validation",
     "la seed2 validation",
     "ros seed2 validation",
@@ -16,152 +15,153 @@
   ],
   "preliminary": true,
   "matched": [
-    0
+    0,
+    1
   ],
   "methods": [
     {
       "method": "bs",
       "partition": "validation",
       "metric": "balanced_accuracy",
-      "n": 1,
-      "mean": 0.4040572147325354,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.4067705091660555,
+      "sample_sd": 0.0038371777865954903
     },
     {
       "method": "bs",
       "partition": "validation",
       "metric": "tail_recall",
-      "n": 1,
-      "mean": 0.20959595959595959,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.22727272727272724,
+      "sample_sd": 0.024998724587403178
     },
     {
       "method": "bs",
       "partition": "validation",
       "metric": "accuracy",
-      "n": 1,
-      "mean": 0.5748474894415767,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.5694509619896762,
+      "sample_sd": 0.007631842312196409
     },
     {
       "method": "bs",
       "partition": "validation",
       "metric": "head_recall",
-      "n": 1,
-      "mean": 0.6029149065491928,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.596104297114701,
+      "sample_sd": 0.009631656230284379
     },
     {
       "method": "bs",
       "partition": "validation",
       "metric": "medium_recall",
-      "n": 1,
-      "mean": 0.3997900850136326,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.3972237974064827,
+      "sample_sd": 0.0036292787389814057
     },
     {
       "method": "bs",
       "partition": "validation",
       "metric": "macro_f1",
-      "n": 1,
-      "mean": 0.38348533319041833,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.37824224374685034,
+      "sample_sd": 0.007414848199829062
     },
     {
       "method": "bs",
       "partition": "validation",
       "metric": "tail_precision",
-      "n": 1,
-      "mean": 0.08854016354016353,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.08195045695045694,
+      "sample_sd": 0.009319252431222405
     },
     {
       "method": "bs",
       "partition": "validation",
       "metric": "top5_accuracy",
-      "n": 1,
-      "mean": 0.7902393242609104,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.7817925856405443,
+      "sample_sd": 0.011945492314742267
     },
     {
       "method": "bs",
       "partition": "validation",
       "metric": "cross_entropy",
-      "n": 1,
-      "mean": 2.200599586546421,
-      "sample_sd": null
+      "n": 2,
+      "mean": 2.2387623897951956,
+      "sample_sd": 0.053970353932592474
     },
     {
       "method": "bs",
       "partition": "validation",
       "metric": "training_seconds",
-      "n": 1,
-      "mean": 1349.5740287200015,
-      "sample_sd": null
+      "n": 2,
+      "mean": 1328.932103044001,
+      "sample_sd": 29.192091244497302
     },
     {
       "method": "bs",
       "partition": "validation",
       "metric": "preparation_seconds",
-      "n": 1,
-      "mean": 0.04138032999981078,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.022525876999679895,
+      "sample_sd": 0.026664223143911193
     },
     {
       "method": "bs",
       "partition": "validation",
       "metric": "peak_gpu_bytes",
-      "n": 1,
+      "n": 2,
       "mean": 373488128.0,
-      "sample_sd": null
+      "sample_sd": 0.0
     },
     {
       "method": "bs",
       "partition": "validation",
       "metric": "trainable_parameters",
-      "n": 1,
+      "n": 2,
       "mean": 470004.0,
-      "sample_sd": null
+      "sample_sd": 0.0
     },
     {
       "method": "bs",
       "partition": "validation",
       "metric": "inference_seconds",
-      "n": 1,
-      "mean": 0.5146959109997624,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.5003672584994092,
+      "sample_sd": 0.020263774696530654
     },
     {
       "method": "bs",
       "partition": "validation",
       "metric": "validation_seconds",
-      "n": 1,
-      "mean": 106.35896061400035,
-      "sample_sd": null
+      "n": 2,
+      "mean": 103.73822279599926,
+      "sample_sd": 3.706282965641212
     },
     {
       "method": "bs",
       "partition": "validation",
       "metric": "preparation_and_training_seconds",
-      "n": 1,
-      "mean": 1349.6154090500013,
-      "sample_sd": null
+      "n": 2,
+      "mean": 1328.9546289210007,
+      "sample_sd": 29.218755467641213
     },
     {
       "method": "bs",
       "partition": "validation",
       "metric": "optimizer_updates",
-      "n": 1,
+      "n": 2,
       "mean": 13800.0,
-      "sample_sd": null
+      "sample_sd": 0.0
     },
     {
       "method": "bs",
       "partition": "validation",
       "metric": "samples_processed",
-      "n": 1,
+      "n": 2,
       "mean": 1743200.0,
-      "sample_sd": null
+      "sample_sd": 0.0
     },
     {
       "method": "bs",
@@ -175,153 +175,153 @@
       "method": "bs",
       "partition": "validation",
       "metric": "fit_evaluation_seconds",
-      "n": 1,
-      "mean": 22.13231382200047,
-      "sample_sd": null
+      "n": 2,
+      "mean": 21.454073442500885,
+      "sample_sd": 0.9591767432373871
     },
     {
       "method": "ce",
       "partition": "validation",
       "metric": "balanced_accuracy",
-      "n": 1,
-      "mean": 0.36463410743020575,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.376880045071492,
+      "sample_sd": 0.017318371096282138
     },
     {
       "method": "ce",
       "partition": "validation",
       "metric": "tail_recall",
-      "n": 1,
-      "mean": 0.10858585858585858,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.13257575757575757,
+      "sample_sd": 0.03392684051147576
     },
     {
       "method": "ce",
       "partition": "validation",
       "metric": "accuracy",
-      "n": 1,
-      "mean": 0.6152041295166588,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.6161426560300328,
+      "sample_sd": 0.001327276923860252
     },
     {
       "method": "ce",
       "partition": "validation",
       "metric": "head_recall",
-      "n": 1,
-      "mean": 0.657958563103415,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.6551523927452706,
+      "sample_sd": 0.003968524178817254
     },
     {
       "method": "ce",
       "partition": "validation",
       "metric": "medium_recall",
-      "n": 1,
-      "mean": 0.328454259625722,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.34391104548691964,
+      "sample_sd": 0.021859196195602407
     },
     {
       "method": "ce",
       "partition": "validation",
       "metric": "macro_f1",
-      "n": 1,
-      "mean": 0.3712589168117816,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.38042004464874835,
+      "sample_sd": 0.012955791233672135
     },
     {
       "method": "ce",
       "partition": "validation",
       "metric": "tail_precision",
-      "n": 1,
-      "mean": 0.11338383838383838,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.1523989898989899,
+      "sample_sd": 0.055175756410768474
     },
     {
       "method": "ce",
       "partition": "validation",
       "metric": "top5_accuracy",
-      "n": 1,
-      "mean": 0.8460816518066635,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.8376349131862975,
+      "sample_sd": 0.01194549231474219
     },
     {
       "method": "ce",
       "partition": "validation",
       "metric": "cross_entropy",
-      "n": 1,
-      "mean": 1.9957622529630565,
-      "sample_sd": null
+      "n": 2,
+      "mean": 2.0496045767147333,
+      "sample_sd": 0.07614454447930444
     },
     {
       "method": "ce",
       "partition": "validation",
       "metric": "training_seconds",
-      "n": 1,
-      "mean": 1367.8780433419988,
-      "sample_sd": null
+      "n": 2,
+      "mean": 1345.0462993059998,
+      "sample_sd": 32.28896206834082
     },
     {
       "method": "ce",
       "partition": "validation",
       "metric": "preparation_seconds",
-      "n": 1,
+      "n": 2,
       "mean": 0.0,
-      "sample_sd": null
+      "sample_sd": 0.0
     },
     {
       "method": "ce",
       "partition": "validation",
       "metric": "peak_gpu_bytes",
-      "n": 1,
+      "n": 2,
       "mean": 373487616.0,
-      "sample_sd": null
+      "sample_sd": 0.0
     },
     {
       "method": "ce",
       "partition": "validation",
       "metric": "trainable_parameters",
-      "n": 1,
+      "n": 2,
       "mean": 470004.0,
-      "sample_sd": null
+      "sample_sd": 0.0
     },
     {
       "method": "ce",
       "partition": "validation",
       "metric": "inference_seconds",
-      "n": 1,
-      "mean": 0.5331821779998336,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.503552025499971,
+      "sample_sd": 0.0419033635204887
     },
     {
       "method": "ce",
       "partition": "validation",
       "metric": "validation_seconds",
-      "n": 1,
-      "mean": 108.21456398900096,
-      "sample_sd": null
+      "n": 2,
+      "mean": 105.32563495350453,
+      "sample_sd": 4.085562622732478
     },
     {
       "method": "ce",
       "partition": "validation",
       "metric": "preparation_and_training_seconds",
-      "n": 1,
-      "mean": 1367.8780433419988,
-      "sample_sd": null
+      "n": 2,
+      "mean": 1345.0462993059998,
+      "sample_sd": 32.28896206834082
     },
     {
       "method": "ce",
       "partition": "validation",
       "metric": "optimizer_updates",
-      "n": 1,
+      "n": 2,
       "mean": 13800.0,
-      "sample_sd": null
+      "sample_sd": 0.0
     },
     {
       "method": "ce",
       "partition": "validation",
       "metric": "samples_processed",
-      "n": 1,
+      "n": 2,
       "mean": 1743200.0,
-      "sample_sd": null
+      "sample_sd": 0.0
     },
     {
       "method": "ce",
@@ -335,81 +335,81 @@
       "method": "ce",
       "partition": "validation",
       "metric": "fit_evaluation_seconds",
-      "n": 1,
-      "mean": 22.413127089999932,
-      "sample_sd": null
+      "n": 2,
+      "mean": 21.73441827750011,
+      "sample_sd": 0.9598392075393843
     },
     {
       "method": "la",
       "partition": "validation",
       "metric": "balanced_accuracy",
-      "n": 1,
-      "mean": 0.3935475856694592,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.39772121896586676,
+      "sample_sd": 0.005902408812151521
     },
     {
       "method": "la",
       "partition": "validation",
       "metric": "tail_recall",
-      "n": 1,
-      "mean": 0.22474747474747472,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.2285353535353535,
+      "sample_sd": 0.005356869554443537
     },
     {
       "method": "la",
       "partition": "validation",
       "metric": "accuracy",
-      "n": 1,
-      "mean": 0.5743782261848898,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.5727358047864852,
+      "sample_sd": 0.00232273461675548
     },
     {
       "method": "la",
       "partition": "validation",
       "metric": "head_recall",
-      "n": 1,
-      "mean": 0.6039295823925258,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.6005730936483936,
+      "sample_sd": 0.004746791903904382
     },
     {
       "method": "la",
       "partition": "validation",
       "metric": "medium_recall",
-      "n": 1,
-      "mean": 0.35318869650958523,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.36504538645655926,
+      "sample_sd": 0.016767891727863447
     },
     {
       "method": "la",
       "partition": "validation",
       "metric": "macro_f1",
-      "n": 1,
-      "mean": 0.37146360801965606,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.3692734423215477,
+      "sample_sd": 0.0030973620341091957
     },
     {
       "method": "la",
       "partition": "validation",
       "metric": "tail_precision",
-      "n": 1,
-      "mean": 0.08961257597621233,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.08066280630509878,
+      "sample_sd": 0.012656885649004168
     },
     {
       "method": "la",
       "partition": "validation",
       "metric": "top5_accuracy",
-      "n": 1,
-      "mean": 0.7846081651806663,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.7850774284373534,
+      "sample_sd": 0.000663638461930126
     },
     {
       "method": "la",
       "partition": "validation",
       "metric": "cross_entropy",
-      "n": 1,
-      "mean": 2.2336225895014534,
-      "sample_sd": null
+      "n": 2,
+      "mean": 2.295344164563732,
+      "sample_sd": 0.08728748854410341
     },
     {
       "method": "la",
@@ -487,9 +487,9 @@
       "method": "la",
       "partition": "validation",
       "metric": "adjustment_seconds",
-      "n": 1,
-      "mean": 0.00045980999993844307,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.0004005934999895544,
+      "sample_sd": 8.374477734398404e-05
     },
     {
       "method": "la",
@@ -503,145 +503,145 @@
       "method": "ros",
       "partition": "validation",
       "metric": "balanced_accuracy",
-      "n": 1,
-      "mean": 0.30609950837857813,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.2936893705137772,
+      "sample_sd": 0.017550585279321334
     },
     {
       "method": "ros",
       "partition": "validation",
       "metric": "tail_recall",
-      "n": 1,
-      "mean": 0.0808080808080808,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.06565656565656565,
+      "sample_sd": 0.02142747821777417
     },
     {
       "method": "ros",
       "partition": "validation",
       "metric": "accuracy",
-      "n": 1,
-      "mean": 0.5340215861098077,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.5190051618958236,
+      "sample_sd": 0.021236430781764033
     },
     {
       "method": "ros",
       "partition": "validation",
       "metric": "head_recall",
-      "n": 1,
-      "mean": 0.5724762099575829,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.5550840352495843,
+      "sample_sd": 0.024596249351213927
     },
     {
       "method": "ros",
       "partition": "validation",
       "metric": "medium_recall",
-      "n": 1,
-      "mean": 0.26622262478208575,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.2613087418080816,
+      "sample_sd": 0.0069492799457508475
     },
     {
       "method": "ros",
       "partition": "validation",
       "metric": "macro_f1",
-      "n": 1,
-      "mean": 0.3134481842915866,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.30139304531966954,
+      "sample_sd": 0.017048541030377565
     },
     {
       "method": "ros",
       "partition": "validation",
       "metric": "tail_precision",
-      "n": 1,
-      "mean": 0.11544011544011544,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.09357864357864358,
+      "sample_sd": 0.030916789999931298
     },
     {
       "method": "ros",
       "partition": "validation",
       "metric": "top5_accuracy",
-      "n": 1,
-      "mean": 0.7958704833411544,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.7853120600656969,
+      "sample_sd": 0.014931865393427795
     },
     {
       "method": "ros",
       "partition": "validation",
       "metric": "cross_entropy",
-      "n": 1,
-      "mean": 2.4329500565445223,
-      "sample_sd": null
+      "n": 2,
+      "mean": 2.502652047281134,
+      "sample_sd": 0.09857350062411972
     },
     {
       "method": "ros",
       "partition": "validation",
       "metric": "training_seconds",
-      "n": 1,
-      "mean": 1358.5508529310014,
-      "sample_sd": null
+      "n": 2,
+      "mean": 1334.972888405999,
+      "sample_sd": 33.344277204410204
     },
     {
       "method": "ros",
       "partition": "validation",
       "metric": "preparation_seconds",
-      "n": 1,
-      "mean": 0.00014855400013402686,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.0001314255002853315,
+      "sample_sd": 2.422335678913048e-05
     },
     {
       "method": "ros",
       "partition": "validation",
       "metric": "peak_gpu_bytes",
-      "n": 1,
+      "n": 2,
       "mean": 373487616.0,
-      "sample_sd": null
+      "sample_sd": 0.0
     },
     {
       "method": "ros",
       "partition": "validation",
       "metric": "trainable_parameters",
-      "n": 1,
+      "n": 2,
       "mean": 470004.0,
-      "sample_sd": null
+      "sample_sd": 0.0
     },
     {
       "method": "ros",
       "partition": "validation",
       "metric": "inference_seconds",
-      "n": 1,
-      "mean": 0.5153768929999387,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.5077073264999399,
+      "sample_sd": 0.010846404961820705
     },
     {
       "method": "ros",
       "partition": "validation",
       "metric": "validation_seconds",
-      "n": 1,
-      "mean": 106.8663211249991,
-      "sample_sd": null
+      "n": 2,
+      "mean": 104.09842187750132,
+      "sample_sd": 3.914400655093645
     },
     {
       "method": "ros",
       "partition": "validation",
       "metric": "preparation_and_training_seconds",
-      "n": 1,
-      "mean": 1358.5510014850015,
-      "sample_sd": null
+      "n": 2,
+      "mean": 1334.9730198314992,
+      "sample_sd": 33.34430142776699
     },
     {
       "method": "ros",
       "partition": "validation",
       "metric": "optimizer_updates",
-      "n": 1,
+      "n": 2,
       "mean": 13800.0,
-      "sample_sd": null
+      "sample_sd": 0.0
     },
     {
       "method": "ros",
       "partition": "validation",
       "metric": "samples_processed",
-      "n": 1,
+      "n": 2,
       "mean": 1743200.0,
-      "sample_sd": null
+      "sample_sd": 0.0
     },
     {
       "method": "ros",
@@ -655,153 +655,153 @@
       "method": "ros",
       "partition": "validation",
       "metric": "fit_evaluation_seconds",
-      "n": 1,
-      "mean": 22.24774383500062,
-      "sample_sd": null
+      "n": 2,
+      "mean": 21.555342714499602,
+      "sample_sd": 0.9792030552148665
     },
     {
       "method": "wce",
       "partition": "validation",
       "metric": "balanced_accuracy",
-      "n": 1,
-      "mean": 0.26023608363203155,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.2551176721891102,
+      "sample_sd": 0.007238526880385063
     },
     {
       "method": "wce",
       "partition": "validation",
       "metric": "tail_recall",
-      "n": 1,
-      "mean": 0.047979797979797977,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.041666666666666664,
+      "sample_sd": 0.008928115924072569
     },
     {
       "method": "wce",
       "partition": "validation",
       "metric": "accuracy",
-      "n": 1,
-      "mean": 0.4617550445800094,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.44439230408259034,
+      "sample_sd": 0.024554623091414582
     },
     {
       "method": "wce",
       "partition": "validation",
       "metric": "head_recall",
-      "n": 1,
-      "mean": 0.5039826974824742,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.48438351131860824,
+      "sample_sd": 0.027717434884414326
     },
     {
       "method": "wce",
       "partition": "validation",
       "metric": "medium_recall",
-      "n": 1,
-      "mean": 0.22967194155729942,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.23976798074696912,
+      "sample_sd": 0.014277955548281158
     },
     {
       "method": "wce",
       "partition": "validation",
       "metric": "macro_f1",
-      "n": 1,
-      "mean": 0.2625243281366275,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.2546016748236071,
+      "sample_sd": 0.011204323765253548
     },
     {
       "method": "wce",
       "partition": "validation",
       "metric": "tail_precision",
-      "n": 1,
-      "mean": 0.09343434343434343,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.06363636363636363,
+      "sample_sd": 0.04214070716162252
     },
     {
       "method": "wce",
       "partition": "validation",
       "metric": "top5_accuracy",
-      "n": 1,
-      "mean": 0.7456593148756452,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.7404974190520882,
+      "sample_sd": 0.007300023081231307
     },
     {
       "method": "wce",
       "partition": "validation",
       "metric": "cross_entropy",
-      "n": 1,
-      "mean": 2.6653237840766013,
-      "sample_sd": null
+      "n": 2,
+      "mean": 2.712391169266861,
+      "sample_sd": 0.0665633344815044
     },
     {
       "method": "wce",
       "partition": "validation",
       "metric": "training_seconds",
-      "n": 1,
-      "mean": 1349.1848986590035,
-      "sample_sd": null
+      "n": 2,
+      "mean": 1327.776136196502,
+      "sample_sd": 30.276562228093642
     },
     {
       "method": "wce",
       "partition": "validation",
       "metric": "preparation_seconds",
-      "n": 1,
-      "mean": 0.0551617329997498,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.030992462499625617,
+      "sample_sd": 0.03418051013393958
     },
     {
       "method": "wce",
       "partition": "validation",
       "metric": "peak_gpu_bytes",
-      "n": 1,
+      "n": 2,
       "mean": 373488128.0,
-      "sample_sd": null
+      "sample_sd": 0.0
     },
     {
       "method": "wce",
       "partition": "validation",
       "metric": "trainable_parameters",
-      "n": 1,
+      "n": 2,
       "mean": 470004.0,
-      "sample_sd": null
+      "sample_sd": 0.0
     },
     {
       "method": "wce",
       "partition": "validation",
       "metric": "inference_seconds",
-      "n": 1,
-      "mean": 0.5337517819998538,
-      "sample_sd": null
+      "n": 2,
+      "mean": 0.5136167744999511,
+      "sample_sd": 0.0284752006848464
     },
     {
       "method": "wce",
       "partition": "validation",
       "metric": "validation_seconds",
-      "n": 1,
-      "mean": 105.77561250401277,
-      "sample_sd": null
+      "n": 2,
+      "mean": 103.04621768650645,
+      "sample_sd": 3.8599471679882735
     },
     {
       "method": "wce",
       "partition": "validation",
       "metric": "preparation_and_training_seconds",
-      "n": 1,
-      "mean": 1349.2400603920032,
-      "sample_sd": null
+      "n": 2,
+      "mean": 1327.8071286590016,
+      "sample_sd": 30.310742738227578
     },
     {
       "method": "wce",
       "partition": "validation",
       "metric": "optimizer_updates",
-      "n": 1,
+      "n": 2,
       "mean": 13800.0,
-      "sample_sd": null
+      "sample_sd": 0.0
     },
     {
       "method": "wce",
       "partition": "validation",
       "metric": "samples_processed",
-      "n": 1,
+      "n": 2,
       "mean": 1743200.0,
-      "sample_sd": null
+      "sample_sd": 0.0
     },
     {
       "method": "wce",
@@ -815,9 +815,9 @@
       "method": "wce",
       "partition": "validation",
       "metric": "fit_evaluation_seconds",
-      "n": 1,
-      "mean": 21.72195077700053,
-      "sample_sd": null
+      "n": 2,
+      "mean": 21.257063550999646,
+      "sample_sd": 0.6574498199844548
     }
   ],
   "joint": [],
@@ -1056,6 +1056,32 @@
       "samples_processed": 1743200,
       "adjustment_seconds": null,
       "fit_evaluation_seconds": 20.792176324998763
+    },
+    {
+      "method": "bs",
+      "seed": 1,
+      "partition": "validation",
+      "failure": null,
+      "balanced_accuracy": 0.40948380359957554,
+      "tail_recall": 0.24494949494949492,
+      "accuracy": 0.5640544345377757,
+      "head_recall": 0.5892936876802093,
+      "medium_recall": 0.3946575097993328,
+      "macro_f1": 0.37299915430328234,
+      "tail_precision": 0.07536075036075036,
+      "top5_accuracy": 0.7733458470201783,
+      "cross_entropy": 2.2769251930439696,
+      "training_seconds": 1308.2901773680005,
+      "preparation_seconds": 0.003671423999549006,
+      "peak_gpu_bytes": 373488128,
+      "trainable_parameters": 470004,
+      "inference_seconds": 0.486038605999056,
+      "validation_seconds": 101.11748497799817,
+      "preparation_and_training_seconds": 1308.293848792,
+      "optimizer_updates": 13800,
+      "samples_processed": 1743200,
+      "adjustment_seconds": null,
+      "fit_evaluation_seconds": 20.7758330630013
     }
   ]
 }
