@@ -2,7 +2,6 @@
   "stage": "custom",
   "split": "validation",
   "missing": [
-    "ce seed2 validation",
     "la seed2 validation",
     "ros seed2 validation",
     "wce seed2 validation",
@@ -1082,6 +1081,32 @@
       "samples_processed": 1743200,
       "adjustment_seconds": null,
       "fit_evaluation_seconds": 20.7758330630013
+    },
+    {
+      "method": "ce",
+      "seed": 2,
+      "partition": "validation",
+      "failure": null,
+      "balanced_accuracy": 0.3725095172832161,
+      "tail_recall": 0.10606060606060606,
+      "accuracy": 0.6208352885969028,
+      "head_recall": 0.6548728092320805,
+      "medium_recall": 0.35706320657832213,
+      "macro_f1": 0.37417050459100293,
+      "tail_precision": 0.09227994227994228,
+      "top5_accuracy": 0.8427968090098545,
+      "cross_entropy": 1.966425979946808,
+      "training_seconds": 1312.8320846009901,
+      "preparation_seconds": 0.0,
+      "peak_gpu_bytes": 373487616,
+      "trainable_parameters": 470004,
+      "inference_seconds": 0.5041115080002783,
+      "validation_seconds": 102.05474546599544,
+      "preparation_and_training_seconds": 1312.8320846009901,
+      "optimizer_updates": 13800,
+      "samples_processed": 1743200,
+      "adjustment_seconds": null,
+      "fit_evaluation_seconds": 20.959781445997578
     }
   ]
 }
