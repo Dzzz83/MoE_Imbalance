@@ -40,6 +40,79 @@ def checkout(repo, workspace, label, env):
     return source, results
 
 
+# Run in the pinned checkout, including for experiments predating timing uploads.
+# The bootstrap must remain self-contained when pasted into a notebook.
+TIMING_UPLOAD = """
+import json
+import math
+import sys
+from pathlib import Path
+from uuid import UUID, uuid4
+
+from pipeline.experiments import storage
+from pipeline.experiments.publication import push, retry
+from pipeline.runtime import atomic_write_json
+
+
+def timings(folder, allowed):
+    path = folder / "timings.jsonl"
+    rows = []
+    if path.is_file():
+        for line in path.read_text().splitlines():
+            row = json.loads(line)
+            operation, seconds = row["operation"], row["seconds"]
+            if operation not in allowed or not math.isfinite(seconds) or seconds < 0:
+                raise ValueError("Invalid timing record")
+            rows.append(dict(operation=operation, seconds=seconds))
+    return rows
+
+
+def reused_jobs(folder, jobs):
+    # Event reasons can contain private exception details. Publish only known labels.
+    path = folder / "events.jsonl"
+    if not path.exists():
+        return []
+    events = map(json.loads, path.read_text().splitlines())
+    reused = {event["job"] for event in events
+              if event["previous"] == event["state"] == "completed"}
+    return [job.label for job in jobs if job.label in reused]
+
+
+root, checkout = map(Path, sys.argv[1:3])
+paths = []
+for label in sys.argv[3:]:
+    local = storage.experiment_dir(root, label)
+    remote = storage.experiment_dir(checkout / "managed", label)
+    if not (local / "timings.jsonl").exists():
+        continue
+    plan = storage.load(local / "plan.json")
+    if plan != storage.load(remote / "plan.json"):
+        raise ValueError("Timing records belong to a different experiment")
+    jobs = storage.jobs(root, plan).values()
+    operations = {"plan", "progress"} | {"publish " + job.label for job in jobs}
+    record = dict(publication=timings(local, operations), checkpoints={}, reused=reused_jobs(local, jobs))
+    for job in jobs:
+        rows = timings(job.work, {"checkpoint"})
+        if rows:
+            record["checkpoints"][job.label] = [row["seconds"] for row in rows]
+    session = local / "timing-session"
+    if not session.exists():
+        session.write_text(uuid4().hex)
+    dest = remote / "timings" / (UUID(session.read_text()).hex + ".json")
+    dest.parent.mkdir(exist_ok=True)
+    atomic_write_json(dest, record)
+    paths.append(dest)
+if paths:
+    retry(lambda: push(checkout, paths))
+"""
+
+
+def publish_timings(source, results, env, labels, root=Path("/kaggle/working/managed")):
+    # The final publication duration is only known after the worker returns.
+    subprocess.run([sys.executable, "-c", TIMING_UPLOAD, str(root), str(results), *labels],
+                   cwd=source, env=env, check=True)
+
+
 def launch(repository, experiment, *, name=None, methods=(), seeds=(), keep=(), publish=True,
            score_final=False, pause_ce=False, benchmark=False):
     from kaggle_secrets import UserSecretsClient
@@ -62,3 +135,6 @@ def launch(repository, experiment, *, name=None, methods=(), seeds=(), keep=(), 
         subprocess.run([sys.executable, "-m", "pipeline.experiments.kaggle", json.dumps(options)],
                        cwd=source, env=dict(env, EXPERIMENT_TOKEN=token), check=True,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if publish:
+            labels = [label, label + "-test"] if score_final else [label]
+            publish_timings(source, results, env, labels)

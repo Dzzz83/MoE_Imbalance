@@ -11,7 +11,8 @@ Live GPU training and results publication remain unverified.
 Start with CE only on CIFAR-100-LT, seed 0. Use the optional diagnostic
 benchmark and controlled pause after epoch 5. Resume in the same session
 and verify published CE reuse in a fresh one. Progress is in training.log
-on the results branch. Review local timing records before ending a session.
+on the results branch. The current launcher publishes session timings and
+reused fit names under `managed/experiments/<name>/timings/` there.
 
 Keep 50 epochs exploratory. Compare matched budgets with seed 0 first,
 adding seeds 1 and 2 if unclear. Promote promising and uncertain methods

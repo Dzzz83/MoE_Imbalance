@@ -1,11 +1,13 @@
+import json
 import os
+from pathlib import Path
 
 import pytest
 
 from pipeline import run
 from pipeline.experiments import config, publication, storage
 from pipeline.runtime import file_sha256
-from scripts.kaggle_experiment import checkout, git
+from scripts.kaggle_experiment import checkout, git, publish_timings
 
 
 class LocalAssets:
@@ -50,6 +52,17 @@ def test_two_sessions(repo, tmp_path, small_fit, monkeypatch):
     run.execute(cfg, tmp_path, tmp_path / "one", "screen", methods=["ce"],
                 remote=publication.Publisher(results, assets))
     assert len(assets.data) == 2
+    source = Path(__file__).resolve().parents[1]
+    local = tmp_path / "one" / "experiments" / "screen"
+    (local / "error.log").write_text("private")
+    publish_timings(source, results, os.environ, ["screen"], tmp_path / "one")
+    timing_dir = "managed/experiments/screen/timings"
+    path = git(repo, "ls-tree", "-r", "--name-only", "results", timing_dir)
+    record = json.loads(git(repo, "show", "results:" + path))
+    assert record["publication"][-1]["operation"] == "publish ce seed0 validation"
+    assert len(record["checkpoints"]["ce seed0 validation"]) == cfg["epochs"] + 1
+    assert record["reused"] == []
+    assert not list(results.rglob("error.log"))
     (repo / "note").write_text("b")
     commit(repo)
     pinned, results = session(repo, tmp_path / "second", "screen")
@@ -65,6 +78,10 @@ def test_two_sessions(repo, tmp_path, small_fit, monkeypatch):
     states = run.execute(cfg, tmp_path, tmp_path / "two", "screen",
                          remote=publication.Publisher(results, assets))
     assert states == reference
+    publish_timings(source, results, os.environ, ["screen"], tmp_path / "two")
+    other, = set((results / timing_dir).glob("*.json")) - {results / path}
+    assert storage.load(other)["reused"] == ["ce seed0 validation"]
+    assert storage.load(results / path) == record
     for left, right in zip(storage.jobs(tmp_path / "two", cfg).values(),
                            storage.jobs(tmp_path / "control", cfg).values()):
         assert storage.load(left.report / "metrics.json") == storage.load(right.report / "metrics.json")
@@ -184,6 +201,10 @@ def test_progress_pause_retry_and_resume(repo, tmp_path, small_fit, monkeypatch)
     path = "results:managed/experiments/check/training.log"
     first = git(repo, "show", path)
     assert first.count("epoch 1/") == 1 and first.endswith("paused")
+    source = Path(__file__).resolve().parents[1]
+    publish_timings(source, results, os.environ, ["check"], root)
+    snapshot, = (results / "managed/experiments/check/timings").glob("*.json")
+    assert len(storage.load(snapshot)["checkpoints"]["ce seed0 validation"]) == 5
     _, checkout2 = session(repo, tmp_path / "resume", "check")
     run.execute(*args, methods=["ce"], remote=publication.Publisher(checkout2, remote.assets))
     log = git(repo, "show", path)
@@ -192,6 +213,10 @@ def test_progress_pause_retry_and_resume(repo, tmp_path, small_fit, monkeypatch)
     job = storage.jobs(root, plan)[key]
     assert [row["epoch"] for row in storage.load(job.work / "history.json")] == list(range(1, 11))
     assert len((job.work / "timings.jsonl").read_text().splitlines()) == 11
+    publish_timings(source, checkout2, os.environ, ["check"], root)
+    updated, = (checkout2 / "managed/experiments/check/timings").glob("*.json")
+    assert updated.name == snapshot.name
+    assert len(storage.load(updated)["checkpoints"]["ce seed0 validation"]) == 11
     control = tmp_path / "control"
     run.execute(plan, tmp_path, control, "control", methods=["ce"])
     def weights(root):

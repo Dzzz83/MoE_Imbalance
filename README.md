@@ -231,8 +231,12 @@ WCE and BS results. Kaggle suppresses routine output. Progress pushes
 occur after epochs 1, 3, 5 and every tenth epoch. The same log records
 completion and failures. A log alone cannot restore weights. On worker
 errors inspect local `/kaggle/working/managed/experiments/<name>/error.log`.
-Before leaving a session, review local `timings.jsonl` in the experiment
-directory for publication and in each fit directory for checkpoint writes.
+After each successful published launch, including a controlled pause, the
+launcher pushes a session snapshot to `managed/experiments/<name>/timings/`
+on the results branch. Each JSON file lists publication and checkpoint
+durations in seconds and reused fits. Resuming updates the same snapshot.
+A fresh workspace adds another file. Raw errors stay local. For older
+pinned experiments, load the current bootstrap to enable this upload.
 
 For the 200-epoch comparison, use a separate experiment on the same split.
 
