@@ -37,3 +37,4 @@ bs seed1 validation | epoch 10/50 loss 2.8452 train 24.29% val 21.87% BA 13.16% 
 bs seed1 validation | epoch 20/50 loss 2.1249 train 38.10% val 31.11% BA 19.17% Tail 5.05% ETA 243s
 bs seed1 validation | epoch 30/50 loss 1.5320 train 51.08% val 34.12% BA 24.08% Tail 12.88% ETA 160s
 bs seed1 validation | epoch 40/50 loss 0.9411 train 67.34% val 43.41% BA 34.45% Tail 29.29% ETA 80s
+bs seed1 validation | epoch 50/50 loss 0.6692 train 76.40% val 46.41% BA 33.44% Tail 18.18% ETA 0s
