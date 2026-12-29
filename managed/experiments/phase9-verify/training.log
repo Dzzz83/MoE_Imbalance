@@ -44,3 +44,4 @@ bs125 seed1 validation | epoch 1/50 loss 3.9825 train 1.86% val 2.77% BA 2.18% T
 bs125 seed1 validation | epoch 3/50 loss 3.5556 train 6.31% val 6.95% BA 6.31% Tail 4.04% ETA 367s
 bs125 seed1 validation | epoch 5/50 loss 3.3170 train 8.60% val 13.05% BA 8.31% Tail 2.78% ETA 373s
 bs125 seed1 validation | epoch 10/50 loss 2.8524 train 17.86% val 16.28% BA 11.80% Tail 3.79% ETA 325s
+bs125 seed1 validation | epoch 20/50 loss 2.1277 train 31.69% val 25.29% BA 20.08% Tail 15.40% ETA 240s
