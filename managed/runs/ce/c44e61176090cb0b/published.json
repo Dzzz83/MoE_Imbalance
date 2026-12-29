@@ -1,0 +1,21 @@
+{
+  "assets": {
+    "predictions": {
+      "id": 965393368,
+      "sha256": "7090cf0c35ea6fd84a802daffa7d7828015d8a398158861d00ffcebf18f0b6f6"
+    },
+    "checkpoint": {
+      "id": 965393489,
+      "sha256": "107a9ac4c53b197b305e60dd64ebe8aeaf78c167c080b18920f96eadcc10f95e"
+    }
+  },
+  "records": {
+    "identity.json": "c9b838e769512bce01d785c6471824060b5aad2de72adc2a933eaa0f942ae0cd",
+    "final.json": "4b6995cce7760a473ae421e54709fd22e322790ae322e03c28b675c62d2392ae",
+    "fits/cifar100/short/ce/seed1/validation/config.json": "4cc76e3178738fe52ef9a533705024b6e1a034578003c6bf992d2683f78f8a25",
+    "reports/cifar100/short/ce/seed1/validation/run.json": "9dc75e4547f037b5dd9dd8f50f6059675f21cbb86f4537b492d0a88b3af44932",
+    "reports/cifar100/short/ce/seed1/validation/metrics.json": "2fd8a12a7901e456dfa2c7b34ea8b819099e3ddc4eaf2b95cbf17cad27eb8078",
+    "reports/cifar100/short/ce/seed1/validation/history.json": "9920913d39849e0bbac8dac52cc0f5522181111aff2928a15adc56919a95f0d3",
+    "reports/cifar100/short/ce/seed1/validation/per_class.csv": "397d4ae59afba479edba7e8345cb00ce3bfec747929d5cc9493f65d32c097600"
+  }
+}
