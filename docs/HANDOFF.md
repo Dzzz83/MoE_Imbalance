@@ -2,52 +2,51 @@
 
 ## Resume here
 
-**Phase 8 — Live validation pending.**
-Review the [evidence](research/phase8-validation.md), then follow the
-[first Kaggle screening sequence](../README.md#validate-the-screening-workflow)
-and [acceptance criteria](PLAN.md#current-checkpoint). The local checks are complete.
-Live GPU training and results publication remain unverified.
+**Phase 8 accepted. Phase 9 is planned.** Read the
+[research goal](PLAN.md#research-goal) and
+[matched validation results](research/phase8-validation.md#matched-validation-results).
+Follow the [Phase 9 work plan](PLAN.md#phase-9-work-plan), starting with error analysis and prior work.
+No candidate has been chosen. The previous OT study remains paused.
 
-Start with CE only on CIFAR-100-LT, seed 0. Use the optional diagnostic
-benchmark and controlled pause after epoch 5. Resume in the same session
-and verify published CE reuse in a fresh one. Progress is in training.log
-on the results branch. The current launcher publishes session timings and
-reused fit names under `managed/experiments/<name>/timings/` there.
+## Resume on another machine
 
-Keep 50 epochs exploratory. Compare matched budgets with seed 0 first,
-adding seeds 1 and 2 if unclear. Promote promising and uncertain methods
-even if early scores are weak. Record evidence before moving to Phase 9.
+From a fresh clone on `master`, open the reviewed results in a separate
+directory beside the source checkout. Run these commands once from the
+repository root.
 
-## Current state
+```bash
+git fetch origin results
+git worktree add --detach ../phase8-results 39909f95ce938f11818a1b7cc876762b79c4be76
+```
 
-The [Kaggle launcher](../scripts/kaggle_experiment.py)
-fetches source from GitHub. Use a new experiment name for updated code.
-The same name pins the initial source. Completed results publish
-incrementally. Interrupted checkpoints stay local.
+In `../phase8-results/managed/`, use the `phase8-verification` and
+`phase8-long` summaries under `experiments/` for the three-seed means.
+Under `runs/`, each fit's `identity.json` identifies the method, budget
+and seed. Its `reports/` subtree contains `metrics.json` with the confusion
+matrix and `per_class.csv`. These files suffice for class-level diagnosis.
+For paired example errors, use the prediction assets referenced in
+`published.json` and verify their hashes and row alignment first.
 
-The [baseline workflow](../README.md#compare-the-five-fundamental-baselines)
-uses four independent fits per seed and partition. Derive LA from the
-matching CE predictions before pooling folds. The report compares one
-candidate with the strongest baseline mean per metric on common seeds. The
-[architecture map](ARCHITECTURE.md) traces these steps.
+For development, create a Python 3.11+ virtual environment and follow
+the [setup instructions](../README.md#prepare-the-redesigned-cifar-datasets).
+Dataset downloads are unnecessary for the initial report analysis or
+[synthetic tests](../README.md#test-the-redesigned-workflow).
 
-All 103 tests in the redesigned suite passed after cleanup, including
-both multi-worker cases with normal CPU scheduling. Historical study
-tests remain in Git history. See [local checks](research/phase8-validation.md#local-test-evidence)
-if the intermittent PyTorch clock assertion returns.
+## Decisions to preserve
 
-## Preserve
-
-- Use CIFAR-100-LT as the primary dataset and CIFAR-10-LT for generalization.
-  The [research goal](PLAN.md#research-goal) covers the joint accuracy target
-  and the training protocol lists the stages. Smaller gains and trade-offs
-  merit review.
-- Start small by shortening training. Keep the matched data, backbone and
-  initial state consistent across methods. Match optimizer updates
-  across samplers. Keep held-out rows and official test data
-  outside fitting. The older OT study remains paused.
-- CPU checks used both synthetic and real development data. Full training,
-  GPU performance and Kaggle execution remain unverified. Full training
-  belongs on Kaggle.
-- Keep [diagnostic reports](../README.md#diagnose-a-training-run) concise.
-  Plots and the optional validation feature probe run on demand.
+- Keep CIFAR-100-LT primary and evaluate generalization on CIFAR-10-LT
+  separately. Use the [training protocol](PLAN.md#training-protocol).
+  The 200-epoch baseline comparison used the fixed development split.
+  Five-fold confirmation and frozen official test evaluation remain separate.
+- Keep 50 epochs exploratory. Advance promising and uncertain methods,
+  including slow learners. BS and LA led both metrics at both budgets,
+  with small differences at 200 epochs. WCE's early mean Tail gain over
+  CE reversed. Early results cannot reliably predict the size of a gain.
+- Compare one candidate against the strongest baseline mean for each
+  metric on common seeds. Preserve matched initialization, split, backbone,
+  augmentation, optimizer updates and final checkpoint policy. Keep
+  validation and official test rows outside fitting.
+- Use the [managed launcher](../README.md#run-a-matched-experiment)
+  with a fresh experiment name for changed source. Existing names pin
+  their revision. Completed fits can be reused from GitHub. Resuming
+  an interrupted fit requires its local checkpoint.

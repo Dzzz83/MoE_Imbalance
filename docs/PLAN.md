@@ -2,57 +2,54 @@
 
 ## Current checkpoint
 
-**Phase 8 · Validation · Local implementation complete, live validation pending**
+**Phase 8 accepted · Phase 9 research and development planned**
 
-The [validation review](research/phase8-validation.md) records evidence and
-published reference points. Both real-data checks passed. The
-[screening workflow](../README.md#validate-the-screening-workflow) documents
-the launcher and budget comparison. Use a fresh name after publishing the
-tested source to master. No separate short training run is required.
-Keep Phase 9 deferred until the acceptance criteria below are reviewed.
+The [validation review](research/phase8-validation.md) records the local
+checks, live recovery and publication, costs, baseline comparisons and
+screening decision. Keep 50 epochs exploratory. Carry promising and
+uncertain methods forward, including slow learners. Revisit 100 epochs
+if comparisons repeatedly miss improvements.
 
-The retired OT workflows are [archived](#previous-experiments). Moving
-stratification into the shared data module changed the source digest for
-fit reuse. Start screening from the published cleanup revision.
+## Phase 9 work plan
 
-### 1. Exercise actual screening on Kaggle
+First question: do rare classes lose mainly to frequent classes, or to
+other similarly rare classes? BS and LA have close means. Check whether
+they fail on the same classes before choosing a mechanism.
 
-1. Ensure the tested revision is on GitHub master and use a fresh experiment
-   name with the [managed launcher](../README.md#run-a-matched-experiment).
-   Run the isolated benchmark. Select only CIFAR-100-LT CE, seed 0, from
-   the screening plan with the one-time pause enabled.
-2. Check the GitHub log at epochs 1, 3 and 5. Relaunch CE in the same
-   session with unchanged settings and pause disabled. Verify epoch 6
-   resumes from local state and final history contains epochs 1–50 once
-   each. Check published metrics and assets.
-3. In a fresh session launch the same experiment name without filters.
-   Verify CE is reused without training, LA uses restored CE predictions
-   and ROS, WCE and BS run sequentially. Verify each published result
-   before the next fit. Unfinished work still requires a local checkpoint.
-4. Review learning curves, Head/Medium/Tail recall and costs. Compare with
-   cited published baselines, documenting differences in data, imbalance,
-   training recipe, evaluation split and metrics. Investigate unexplained
-   gaps without requiring a published score or fixed ranking.
-5. Run the [matched budget comparison](#training-protocol). Record rankings
-   and gains over CE in percentage points for both metrics, by seed and
-   averaged over common seeds. Document any reversals that would change
-   which methods advance.
-
-### 2. Acceptance and screening decisions
-
-Record evidence and limitations in a compact Phase 8 review linked from
-the handoff. Require passing correctness checks, reproducible matched
-settings, successful training and evaluation of all five baselines,
-verified recovery and incremental publication, no unexplained substantial
-overhead, credible baseline behaviour and a documented budget assessment.
-Resolve failures before marking Phase 8 complete.
-
-Keep 50 epochs for exploration even if the rankings change. Advance
-promising or uncertain methods to 200 epochs, including slow learners.
-Do not eliminate a candidate solely on its early score. If repeated
-comparisons reveal missed improvements, evaluate 100 epochs before
-changing the screening budget. Baseline agreement alone cannot establish
-how future methods will learn.
+1. Use the Phase 8 snapshot's confusion matrices and class supports.
+   For each seed and budget, separate Tail errors by predicted group,
+   track false positives into Tail, and check how widely gains are
+   distributed. Use paired predictions for example-level agreement
+   only when aligned assets are available. Keep validation labels out
+   of fitted rules and treat tiny class counts as uncertain.
+2. Review primary papers and contrary findings in `docs/research/`.
+   Compare protocols, identify the closest existing method and state
+   what would disprove the proposed contribution. Varying global
+   adjustment strength is an existing control
+   ([Menon et al., §3](https://arxiv.org/pdf/2007.07314)).
+3. If errors concentrate toward Head, test whether a correction based
+   on training-only evidence of class confusion beats a uniform change
+   in adjustment strength. If confusions persist among rare classes,
+   use the representation probe to decide whether to investigate
+   feature learning instead. Specify one primary candidate, its simplest
+   control, a component removal and a small search budget before fitting.
+4. Implement through `pipeline/training/` or `pipeline/evaluation/` as
+   appropriate. Update `pipeline/experiments/config.py`, experiment YAML,
+   tests and usage together. Verify the disabled component reproduces
+   its control, numerical stability, training-only state, recovery,
+   final inference and reporting. Run focused tests then
+   `.venv/bin/python -m pytest` from the repository root. Smoke-test
+   on prepared development data before Kaggle. Check source digests
+   before reusing baselines. Rerun any incompatible controls.
+5. Follow the training protocol below. Record all trials and costs.
+   Compare paired gains, group trade-offs and variability. If a simpler
+   control explains the result, retire the added complexity. Revise
+   the hypothesis on negative evidence. Compare advanced methods
+   after beating the fundamental baselines.
+6. Confirm the selected configuration across folds, assess CIFAR-10-LT
+   separately and freeze the recipe before official test evaluation.
+   Report limitations, negative results, ablations and reproducible
+   commands with links to published results. Keep binaries out of Git.
 
 ## Training protocol
 
@@ -70,14 +67,9 @@ same training seed across the five fresh fold fits for each repetition.
 | Confirmation | 200 | 0, 1, 2 | Five stratified folds, fresh fit per fold |
 | Final evaluation | 200 | 3–5 matched seeds | Full retained pool, frozen recipe, official test |
 
-In Phase 8, reuse CIFAR-100-LT screening results for seed 0. Run fresh
-200-epoch fits on the same validation split using the [custom configuration](../configs/experiments/custom.yaml)
-filtered to seed 0. Compare all five baselines on balanced accuracy and
-macro Tail recall, including rankings and gains over CE. Treat one seed
-as preliminary evidence. If rankings change substantially or differences
-are hard to interpret, add matched seeds 1 and 2 at both budgets using
-verification and custom runs. Preserve seed 0 results. Revisit 50 epochs
-if misleading.
+The Phase 8 [custom configuration](../configs/experiments/custom.yaml)
+compared 200 epochs against 50 on the same validation split with seeds
+0–2. Five-fold confirmation remains a separate stage.
 
 ## Research goal
 
@@ -117,8 +109,8 @@ Sinkhorn are optional tools.
 | 5 | [Fundamental baselines](../README.md#compare-the-five-fundamental-baselines) | CE, ROS, WCE, LA, BS and joint comparisons | Complete |
 | 6 | [Debugging and diagnostics](../README.md#diagnose-a-training-run) | Stability, sampling, gaps and on-demand checks | Complete |
 | 7 | Experiment management | [Matched runs and publication](../README.md#run-a-matched-experiment) | Complete |
-| 8 | Validation | End-to-end correctness and baseline reproducibility | Live checks pending |
-| 9 | Research methods | Literature review, hypotheses, candidate methods and ablations | Deferred until phases 1–8 are verified |
+| 8 | Validation | End-to-end correctness and baseline reproducibility | Complete |
+| 9 | Research methods | Literature review, hypotheses, candidate methods and ablations | Planned |
 
 ## How to work through each phase
 
