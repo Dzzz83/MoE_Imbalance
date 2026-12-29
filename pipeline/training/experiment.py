@@ -13,6 +13,7 @@ from pipeline.evaluation.runs import FOLDS, save_run
 from pipeline.experiments.progress import timed
 from pipeline.model import create_experiment_model
 from pipeline.runtime import atomic_write_json, resolve_device, seed_everything
+from pipeline.training.reverse import ReverseSoftmax
 from pipeline.training import baselines, diagnostics, epochs, recovery
 
 BUDGETS = {"short": 50, "full": 200}
@@ -78,6 +79,8 @@ def fit(work, root, train, held, config, device, resume, progress=None):
     if resume and latest.exists():
         try:
             state = recovery.restore(latest, config, model, optimizer, streams, device)
+            if isinstance(loss_fn, ReverseSoftmax):
+                loss_fn.restore(state["reverse_margin"])
         except torch.cuda.OutOfMemoryError:
             raise
         except (KeyError, TypeError, IndexError, ValueError, RuntimeError) as exc:
@@ -99,6 +102,8 @@ def fit(work, root, train, held, config, device, resume, progress=None):
             with closing(loader):
                 row = epochs.train_epoch(model, optimizer, loader, device, epoch, config, loss_fn,
                                          train, state["draw_counts"])
+            if isinstance(loss_fn, ReverseSoftmax):
+                state["reverse_margin"] = loss_fn.margin
             if config["partition"] == "validation":
                 logits, seconds = epochs.validate(model, held, device, row)
                 if epoch == config["epochs"]:

@@ -11,6 +11,7 @@ from torch.utils.data import DataLoader, RandomSampler
 from pipeline.evaluation.metrics import compute_metrics, predict
 from pipeline.runtime import seed_worker
 from pipeline.training import diagnostics
+from pipeline.training.reverse import ReverseSoftmax
 
 BATCH_SIZE = 128
 EVAL_BATCH_SIZE = 256
@@ -107,6 +108,8 @@ def train_epoch(model, optimizer, loader, device, epoch, config, loss_fn=None, t
         loss_sum += loss.item() * len(targets)
         correct += (logits.detach().argmax(1) == targets).sum().item()
 
+    if isinstance(loss_fn, ReverseSoftmax):
+        loss_fn.finish_epoch()
     labels = torch.cat(labels).numpy()
     source = torch.cat(indices).numpy()
     row = dict(epoch=epoch, optimizer_updates=offset + updates, learning_rate=rate,

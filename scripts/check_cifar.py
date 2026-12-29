@@ -62,8 +62,9 @@ def check_metrics(logits, held):
 def check_loss(method, loss_fn, logits, targets, counts):
     freq = torch.tensor(counts, dtype=torch.float64)
     probability = logits.double().softmax(1)
-    if method == "bs":
-        probability *= freq
+    if method in ("bs", "bs125", "reverse"):
+        # Reverse starts from BS before the first training epoch.
+        probability *= freq.pow(1.25 if method == "bs125" else 1)
         probability /= probability.sum(1, keepdim=True)
     losses = -probability[torch.arange(len(targets)), targets].log()
     weights = 1 / freq[targets] if method == "wce" else torch.ones_like(losses)
@@ -102,6 +103,8 @@ def check_training(train, held):
             logits = model(images)
             require(logits.shape == (len(images), len(counts)), "Unexpected model output")
             check_loss(method, loss_fn, logits, targets, counts)
+        # Discard any state accumulated by the arithmetic check.
+        _, loss_fn = baselines.prepare(method, train.labels, counts, streams["sampling"], "cpu")
         optimizer = torch.optim.SGD(model.parameters(), lr=0.1, momentum=0.9, weight_decay=0.0005)
         steps = min(3, updates)
         config = dict(classes=len(counts), updates_per_epoch=steps, epochs=50)
@@ -129,7 +132,7 @@ def main():
         try:
             train, held = check_data(args.root, name)
             check_training(train, held)
-            print(f"PASS {name} fit={len(train)} validation={len(held)} CE ROS WCE BS LA")
+            print(f"PASS {name} fit={len(train)} validation={len(held)} CE ROS WCE BS LA BS125 REVERSE")
         except (AssertionError, ValueError, RuntimeError, OSError) as exc:
             failed = True
             print(f"FAIL {name} {str(exc).strip()[:300]}")

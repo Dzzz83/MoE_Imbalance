@@ -43,7 +43,8 @@ def load(path):
     return torch.load(path, map_location="cpu", weights_only=True)
 
 
-@pytest.mark.parametrize("workers,method", [(0, "ce"), (2, "ce"), (0, "ros"), (0, "wce"), (0, "bs")])
+@pytest.mark.parametrize("workers,method", [(0, "ce"), (2, "ce"), (0, "ros"), (0, "wce"), (0, "bs"),
+                                            (0, "bs125"), (0, "reverse")])
 def test_recovery(small_fit, workers, method, monkeypatch):
     small_fit["method"] = method
     small_fit["workers"] = workers

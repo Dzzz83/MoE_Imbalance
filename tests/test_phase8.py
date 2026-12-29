@@ -72,7 +72,7 @@ def test_matching_budget_report(tmp_path):
         list(compare(*paths))
 
 
-def test_launcher_silences_both_processes(monkeypatch, tmp_path):
+def test_launcher_silences_all_processes(monkeypatch, tmp_path):
     secrets = SimpleNamespace(UserSecretsClient=lambda: SimpleNamespace(get_secret=lambda key: "secret"))
     monkeypatch.setitem(sys.modules, "kaggle_secrets", secrets)
     monkeypatch.setattr(kaggle_experiment, "checkout", lambda *args: (tmp_path, tmp_path))
@@ -82,8 +82,9 @@ def test_launcher_silences_both_processes(monkeypatch, tmp_path):
         commands.append(cmd)
     monkeypatch.setattr(subprocess, "run", capture)
     kaggle_experiment.launch("owner/repo", "screening", methods=["ce"], pause_ce=True, benchmark=True)
-    assert len(commands) == 2 and "secret" not in str(commands)
-    options = json.loads(commands[-1][-1])
+    assert len(commands) == 3 and "secret" not in str(commands)
+    assert commands[2][2] == kaggle_experiment.TIMING_UPLOAD
+    options = json.loads(commands[1][-1])
     assert options["pause_ce"] and options["benchmark"]
 
 

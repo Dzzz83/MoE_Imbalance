@@ -110,7 +110,7 @@ if paths:
 def publish_timings(source, results, env, labels, root=Path("/kaggle/working/managed")):
     # The final publication duration is only known after the worker returns.
     subprocess.run([sys.executable, "-c", TIMING_UPLOAD, str(root), str(results), *labels],
-                   cwd=source, env=env, check=True)
+                   cwd=source, env=env, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def launch(repository, experiment, *, name=None, methods=(), seeds=(), keep=(), publish=True,

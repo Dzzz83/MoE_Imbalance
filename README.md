@@ -2,12 +2,30 @@
 
 The shared framework compares training methods on CIFAR-100-LT and
 CIFAR-10-LT. Both datasets support preparation, seeded ResNet-32 training
-with four training recipes, checkpoint recovery and five baseline evaluations.
+with checkpoint recovery, five baseline evaluations and Phase 9 experiments.
 
 ## Current work
 
 Start with the [project roadmap](docs/PLAN.md) and its current checkpoint.
 See the [research handoff](docs/HANDOFF.md) for next steps.
+
+### Phase 9 screen
+
+Follow [Kaggle setup](#launch-on-kaggle) and load the current
+[bootstrap](scripts/kaggle_experiment.py) in the notebook. Run this call first.
+
+```python
+launch("Dzzz83/MoE_Imbalance", "phase9-screen", keep=["reverse", "bs125"])
+```
+
+This trains CE, ROS, WCE, BS, a uniform prior exponent of 1.25 (bs125)
+and the [reverse confusion candidate](docs/research/phase9-reverse.md).
+LA reuses CE. Expect seven evaluations for seed 0 at 50 epochs on
+CIFAR-100-LT. Review the published summary and paired rows under
+`managed/experiments/phase9-screen/` on results. Use the same call with
+`phase9-verify` after review, then `phase9-long` if warranted.
+Keep the source fixed. Verification can reuse matching screen fits.
+The long configuration uses the same split at 200 epochs.
 
 ### Test the redesigned workflow
 

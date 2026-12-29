@@ -1,0 +1,3 @@
+dataset: cifar100
+stage: verification
+methods: [ce, la, ros, wce, bs, bs125, reverse]

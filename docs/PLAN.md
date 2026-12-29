@@ -2,7 +2,7 @@
 
 ## Current checkpoint
 
-**Phase 8 accepted · Phase 9 research and development planned**
+**Phase 8 accepted · Phase 9 ready for Kaggle screening**
 
 The [validation review](research/phase8-validation.md) records the local
 checks, live recovery and publication, costs, baseline comparisons and
@@ -12,44 +12,21 @@ if comparisons repeatedly miss improvements.
 
 ## Phase 9 work plan
 
-First question: do rare classes lose mainly to frequent classes, or to
-other similarly rare classes? BS and LA have close means. Check whether
-they fail on the same classes before choosing a mechanism.
+The [diagnosis, literature and locked experiment](research/phase9-reverse.md)
+motivate testing reverse confusion with a fixed margin budget. Local tests
+and development smoke checks passed. No matched Phase 9 scores yet.
 
-1. Use the Phase 8 snapshot's confusion matrices and class supports.
-   For each seed and budget, separate Tail errors by predicted group,
-   track false positives into Tail, and check how widely gains are
-   distributed. Use paired predictions for example-level agreement
-   only when aligned assets are available. Keep validation labels out
-   of fitted rules and treat tiny class counts as uncertain.
-2. Review primary papers and contrary findings in `docs/research/`.
-   Compare protocols, identify the closest existing method and state
-   what would disprove the proposed contribution. Varying global
-   adjustment strength is an existing control
-   ([Menon et al., §3](https://arxiv.org/pdf/2007.07314)).
-3. If errors concentrate toward Head, test whether a correction based
-   on training-only evidence of class confusion beats a uniform change
-   in adjustment strength. If confusions persist among rare classes,
-   use the representation probe to decide whether to investigate
-   feature learning instead. Specify one primary candidate, its simplest
-   control, a component removal and a small search budget before fitting.
-4. Implement through `pipeline/training/` or `pipeline/evaluation/` as
-   appropriate. Update `pipeline/experiments/config.py`, experiment YAML,
-   tests and usage together. Verify the disabled component reproduces
-   its control, numerical stability, training-only state, recovery,
-   final inference and reporting. Run focused tests then
-   `.venv/bin/python -m pytest` from the repository root. Smoke-test
-   on prepared development data before Kaggle. Check source digests
-   before reusing baselines. Rerun any incompatible controls.
-5. Follow the training protocol below. Record all trials and costs.
-   Compare paired gains, group trade-offs and variability. If a simpler
-   control explains the result, retire the added complexity. Revise
-   the hypothesis on negative evidence. Compare advanced methods
-   after beating the fundamental baselines.
-6. Confirm the selected configuration across folds, assess CIFAR-10-LT
-   separately and freeze the recipe before official test evaluation.
-   Report limitations, negative results, ablations and reproducible
-   commands with links to published results. Keep binaries out of Git.
+1. Run the [Kaggle screen](../README.md#phase-9-screen) on the new revision.
+   Refit all controls because the training digest changed. Check the plan,
+   common seeds, completed reports and costs before interpreting scores.
+2. Follow the [decision rules](research/phase9-reverse.md#locked-first-experiment).
+   Review phase9-verify before phase9-long. Reuse matching seed 0 at 50,
+   then start fresh 200-epoch schedules on the fixed split. Update the
+   research record with trial costs, negative evidence and result links.
+3. If a simpler control explains the gains, retire the added complexity.
+   Otherwise test the role of rival identity. Compare advanced methods
+   after beating the fundamentals. Confirm a selected recipe across folds,
+   evaluate CIFAR-10-LT separately and freeze before official scoring.
 
 ## Training protocol
 
@@ -110,7 +87,7 @@ Sinkhorn are optional tools.
 | 6 | [Debugging and diagnostics](../README.md#diagnose-a-training-run) | Stability, sampling, gaps and on-demand checks | Complete |
 | 7 | Experiment management | [Matched runs and publication](../README.md#run-a-matched-experiment) | Complete |
 | 8 | Validation | End-to-end correctness and baseline reproducibility | Complete |
-| 9 | Research methods | Literature review, hypotheses, candidate methods and ablations | Planned |
+| 9 | Research methods | Literature review, hypotheses, candidate methods and ablations | In progress |
 
 ## How to work through each phase
 

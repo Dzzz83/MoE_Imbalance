@@ -1,11 +1,13 @@
-"""Fixed training choices for the four independent baseline fits."""
+"""Fixed training choices for independent fits."""
 
 import numpy as np
 import torch
 from torch.nn.functional import cross_entropy
 from torch.utils.data import WeightedRandomSampler
 
-METHODS = ("ce", "ros", "wce", "bs")
+from pipeline.training.reverse import ReverseSoftmax
+
+METHODS = ("ce", "ros", "wce", "bs", "bs125", "reverse")
 
 
 def fit_counts(labels, classes):
@@ -25,8 +27,12 @@ def prepare(method, labels, counts, generator, device):
     frequencies = torch.tensor(counts, device=device, dtype=torch.float32)
     if method == "wce":
         return None, torch.nn.CrossEntropyLoss(weight=frequencies.reciprocal())
-    if method == "bs":
+    if method == "reverse":
+        return None, ReverseSoftmax(frequencies)
+    if method in ("bs", "bs125"):
         log_counts = frequencies.log()
+        if method == "bs125":
+            log_counts = 1.25 * log_counts
 
         def balanced_softmax(logits, targets):
             return cross_entropy(logits + log_counts, targets)

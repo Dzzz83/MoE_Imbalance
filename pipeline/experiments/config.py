@@ -32,7 +32,7 @@ def code_identity():
     package = Path(__file__).resolve().parents[1]
     paths = ["run.py", "score.py", "model.py", "data.py", "prepare.py", "runtime.py",
              "training/experiment.py", "training/epochs.py", "training/baselines.py",
-             "training/recovery.py", "training/diagnostics.py", "evaluation/metrics.py",
+             "training/reverse.py", "training/recovery.py", "training/diagnostics.py", "evaluation/metrics.py",
              "evaluation/runs.py", "evaluation/adjust.py", "experiments/config.py"]
     return digest({p: (package / p).read_text() for p in paths})
 
@@ -78,10 +78,9 @@ def recipe(root, overrides):
 
 
 def variant(root, key):
-    if name(key) in FUNDAMENTAL:
+    if name(key) in FUNDAMENTAL or key in baselines.METHODS:
         return key
     settings = read(root / "methods" / f"{key}.yaml", {"method"})
-    # The four baseline algorithms have no tunable method parameters.
     if settings["method"] not in baselines.METHODS:
         raise ValueError(f"Unknown training method for {key}")
     return settings["method"]

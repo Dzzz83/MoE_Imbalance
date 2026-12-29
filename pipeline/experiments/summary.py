@@ -37,7 +37,10 @@ def summarize(plan, jobs, statuses, out):
             for candidate in plan["methods"]:
                 if candidate in FUNDAMENTAL:
                     continue
-                for baseline in FUNDAMENTAL:
+                controls = FUNDAMENTAL
+                if candidate == "reverse":
+                    controls = (*controls, "bs125")
+                for baseline in controls:
                     if baseline in plan["methods"]:
                         _, _, comparisons = compare(common, candidate, baseline, 2000, 42)
                         data["paired"].extend(comparisons)
