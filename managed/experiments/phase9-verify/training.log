@@ -58,3 +58,4 @@ reverse seed1 validation | epoch 20/50 loss 2.1259 train 39.08% val 29.66% BA 16
 reverse seed1 validation | epoch 30/50 loss 1.5370 train 51.72% val 35.24% BA 25.91% Tail 14.90% ETA 158s
 reverse seed1 validation | epoch 40/50 loss 0.9402 train 67.43% val 44.06% BA 34.57% Tail 24.75% ETA 79s
 reverse seed1 validation | epoch 50/50 loss 0.6617 train 77.16% val 45.38% BA 33.27% Tail 19.70% ETA 0s
+reverse seed1 validation | completed

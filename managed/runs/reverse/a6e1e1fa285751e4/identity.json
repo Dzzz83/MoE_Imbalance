@@ -1,0 +1,38 @@
+{
+  "settings": {
+    "dataset": "cifar100",
+    "budget": "short",
+    "recipe": {
+      "model": "resnet32",
+      "augmentation": "weak",
+      "optimizer": "sgd",
+      "schedule": "linear_5pct_max5epochs_cosine",
+      "batch_size": 128,
+      "learning_rate": 0.1,
+      "momentum": 0.9,
+      "weight_decay": 0.0005
+    },
+    "epochs": 50,
+    "workers": 0,
+    "strict": false,
+    "source_hashes": {
+      "train": "388cb595055ed1d9592fe3194bdc2f0ae41cd587edd8146b64d75da987cb6696",
+      "validation": "4eb01a1c921d60df5c41b92db1b7bcde24eed95226e9feb4d6903cc2533c551a"
+    },
+    "code": "7c6e42b3c50b687070ce07f7d0d1fd0259e8e39c4d8384d2f3fbb37eaa6b556e",
+    "variant": "reverse",
+    "method": "reverse",
+    "seed": 1,
+    "partition": "validation"
+  },
+  "revision": "4c05e1e8ff7e830fe1acdf4b42071c19461789c8",
+  "environment": {
+    "python": "3.12.13",
+    "torch": "2.10.0+cu128",
+    "torchvision": "0.25.0+cu128",
+    "numpy": "2.0.2",
+    "device": "cuda",
+    "cuda": "12.8",
+    "gpu": "Tesla T4"
+  }
+}
