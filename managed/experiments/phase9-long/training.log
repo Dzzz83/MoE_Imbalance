@@ -152,3 +152,4 @@ reverse seed0 validation | completed
 ce seed1 validation | starting
 ce seed1 validation | epoch 1/200 loss 4.1134 train 5.34% val 10.00% BA 2.38% Tail 0.00% ETA 1510s
 ce seed1 validation | epoch 3/200 loss 3.6162 train 13.84% val 13.70% BA 5.37% Tail 0.00% ETA 1542s
+ce seed1 validation | epoch 5/200 loss 3.3769 train 18.94% val 17.18% BA 5.65% Tail 0.00% ETA 1533s
