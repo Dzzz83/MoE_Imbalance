@@ -1,0 +1,15 @@
+{
+  "assets": {
+    "predictions": {
+      "id": 979271495,
+      "sha256": "807414a80897b6cecff0eeaef0f7bf332aca22ad6c2a369709e289c833f0e879"
+    }
+  },
+  "records": {
+    "identity.json": "9e4437ade1f700aff8ebe5e57e386edffdff27b0de9dc40e39d6a758642b02d3",
+    "reports/cifar100/custom-200/la/seed1/validation/run.json": "bef70a5b26bffb5cb23c2a8dc42516ac9f3c678a69ed1e016a8694b6ea3bc064",
+    "reports/cifar100/custom-200/la/seed1/validation/metrics.json": "3c3fedd77326f522eafc116e160f86a937ade47ab6bf27f498f572644b407fe3",
+    "reports/cifar100/custom-200/la/seed1/validation/history.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "reports/cifar100/custom-200/la/seed1/validation/per_class.csv": "8fccb08752801802f0578d4c426dc2bd4e9d688729dd1277d34d9eef43ff82e1"
+  }
+}
