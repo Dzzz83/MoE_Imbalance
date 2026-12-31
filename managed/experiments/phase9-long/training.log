@@ -59,3 +59,4 @@ wce seed0 validation | epoch 30/200 loss 3.3433 train 11.00% val 11.40% BA 10.21
 wce seed0 validation | epoch 40/200 loss 3.0236 train 15.81% val 12.86% BA 13.04% Tail 12.63% ETA 1222s
 wce seed0 validation | epoch 50/200 loss 2.7490 train 18.64% val 11.68% BA 13.57% Tail 15.15% ETA 1139s
 wce seed0 validation | epoch 60/200 loss 2.3668 train 22.79% val 18.58% BA 14.89% Tail 8.08% ETA 1064s
+wce seed0 validation | epoch 70/200 loss 2.4638 train 22.25% val 15.95% BA 12.41% Tail 5.05% ETA 985s
