@@ -429,3 +429,4 @@ bs125 seed2 validation | completed
 reverse seed2 validation | starting
 reverse seed2 validation | epoch 1/200 loss 4.0052 train 2.51% val 2.82% BA 2.21% Tail 0.00% ETA 1513s
 reverse seed2 validation | epoch 3/200 loss 3.6501 train 8.46% val 9.24% BA 6.55% Tail 2.02% ETA 1535s
+reverse seed2 validation | epoch 5/200 loss 3.3938 train 13.11% val 11.78% BA 6.49% Tail 0.00% ETA 1538s
