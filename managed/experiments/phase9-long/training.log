@@ -326,3 +326,5 @@ ce seed2 validation | epoch 190/200 loss 0.0229 train 99.92% val 61.29% BA 35.49
 ce seed2 validation | epoch 200/200 loss 0.0230 train 99.94% val 61.76% BA 35.75% Tail 8.59% ETA 0s
 ce seed2 validation | completed
 la seed2 validation | completed
+ros seed2 validation | starting
+ros seed2 validation | epoch 1/200 loss 4.5716 train 1.71% val 1.78% BA 2.11% Tail 3.03% ETA 1474s
