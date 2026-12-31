@@ -148,3 +148,4 @@ reverse seed0 validation | epoch 170/200 loss 0.0252 train 99.32% val 55.04% BA 
 reverse seed0 validation | epoch 180/200 loss 0.0229 train 99.51% val 54.34% BA 37.54% Tail 18.94% ETA 150s
 reverse seed0 validation | epoch 190/200 loss 0.0204 train 99.69% val 54.72% BA 38.11% Tail 19.95% ETA 75s
 reverse seed0 validation | epoch 200/200 loss 0.0195 train 99.64% val 54.95% BA 37.78% Tail 18.18% ETA 0s
+reverse seed0 validation | completed
