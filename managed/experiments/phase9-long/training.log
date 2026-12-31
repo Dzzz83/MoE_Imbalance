@@ -42,3 +42,4 @@ ros seed0 validation | epoch 110/200 loss 0.3465 train 89.87% val 45.47% BA 27.2
 ros seed0 validation | epoch 120/200 loss 0.3466 train 90.40% val 47.21% BA 29.17% Tail 9.09% ETA 600s
 ros seed0 validation | epoch 130/200 loss 0.3204 train 90.95% val 49.79% BA 30.21% Tail 7.07% ETA 525s
 ros seed0 validation | epoch 140/200 loss 0.1680 train 95.66% val 50.26% BA 29.56% Tail 6.57% ETA 450s
+ros seed0 validation | epoch 150/200 loss 0.1324 train 96.82% val 52.84% BA 31.40% Tail 7.58% ETA 375s
