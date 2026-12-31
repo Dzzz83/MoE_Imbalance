@@ -128,3 +128,4 @@ reverse seed0 validation | starting
 reverse seed0 validation | epoch 1/200 loss 3.9583 train 2.55% val 5.87% BA 2.76% Tail 0.00% ETA 1533s
 reverse seed0 validation | epoch 3/200 loss 3.6121 train 10.29% val 10.75% BA 6.01% Tail 0.00% ETA 1557s
 reverse seed0 validation | epoch 5/200 loss 3.3683 train 13.53% val 12.81% BA 7.15% Tail 0.00% ETA 1543s
+reverse seed0 validation | epoch 10/200 loss 2.8806 train 23.51% val 20.65% BA 12.29% Tail 0.76% ETA 1459s
